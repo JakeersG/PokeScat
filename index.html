@@ -1454,11 +1454,11 @@
         try {
           if (document.fullscreenElement || document.webkitFullscreenElement) {
             if (document.exitFullscreen) await document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
           } else {
             const root = document.documentElement;
             if (root.requestFullscreen) await root.requestFullscreen();
-            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
           }
         } catch (_) {}
       }
@@ -1744,6 +1744,111 @@
         const phaseSec = ((performance.now() / 1000) % 3.2).toFixed(3);
         document.documentElement.style.setProperty('--holo-delay', '-' + phaseSec + 's');
       }
+      function renderOpponentsGrid(backId, miniBackStyle) {
+        const grid = el('opponentsGrid');
+        if (!grid) return;
+        const opps = state.players.slice(1);
+        if (grid.children.length !== opps.length) {
+          grid.innerHTML = opps.map((_, i) =>
+            '<div class="opp-card" data-opp-idx="' + (i + 1) + '">' +
+              '<div class="opp-header"><div class="opp-avatar"></div><span class="opp-name"></span><span class="dealer-chip" style="display:none;">DEAL</span></div>' +
+              '<div class="lives-row"></div>' +
+              '<span class="honor-badge"></span>' +
+              '<div class="opp-cards-row"></div>' +
+              '<span class="opp-pill"></span>' +
+              '<div class="opp-bar"></div>' +
+            '</div>'
+          ).join('');
+        }
+        opps.forEach((p, i) => {
+          const idx = i + 1;
+          const cardEl = grid.children[i];
+          const isTurn = state.currentTurn === idx && state.phase === 'cpu';
+          const isDealer = state.dealerIndex === idx && !p.eliminated;
+          const ev = evalHand(p.hand);
+          const isKnocker = state.knockerIndex === idx;
+          const showKnockOverlay = (state.knockFlashIdx === idx && !state.revealAll);
+
+          cardEl.classList.toggle('active-turn', isTurn);
+          cardEl.classList.toggle('just-knocked', showKnockOverlay);
+          cardEl.classList.toggle('eliminated', !!p.eliminated);
+
+          let overlayEl = cardEl.querySelector('.opp-knock-overlay');
+          if (showKnockOverlay) {
+            if (!overlayEl) {
+              overlayEl = document.createElement('div');
+              overlayEl.className = 'opp-knock-overlay';
+              overlayEl.innerHTML = '<div class="k-fist">✊</div><div class="k-txt">KNOCK!</div>';
+              cardEl.appendChild(overlayEl);
+            }
+          } else if (overlayEl) {
+            overlayEl.remove();
+          }
+
+          const avEl = cardEl.querySelector('.opp-avatar');
+          if (avEl && avEl.textContent !== String(p.avatar)) avEl.textContent = p.avatar;
+          const nameEl = cardEl.querySelector('.opp-name');
+          if (nameEl && nameEl.textContent !== p.name) nameEl.textContent = p.name;
+          const dealEl = cardEl.querySelector('.dealer-chip');
+          if (dealEl) dealEl.style.display = isDealer ? 'inline-flex' : 'none';
+
+          const coinsSig = String(p.coins);
+          const coinsEl = cardEl.querySelector('.lives-row');
+          if (coinsEl && coinsEl.dataset.coinsSig !== coinsSig) {
+            coinsEl.dataset.coinsSig = coinsSig;
+            coinsEl.innerHTML = renderCoinsHTML(p.coins);
+          }
+
+          const honorEl = cardEl.querySelector('.honor-badge');
+          if (honorEl) {
+            honorEl.className = 'honor-badge ' + (p.honor ? '' : 'lost');
+            const honorText = '🛡️ ' + (p.honor ? 'HONOR' : 'OUT');
+            if (honorEl.textContent !== honorText) honorEl.textContent = honorText;
+          }
+
+          const cardsSig = p.eliminated
+            ? 'KO'
+            : (state.revealAll
+              ? 'FACE|' + p.hand.map(c => c.rank + c.suitIdx).join(',')
+              : 'BACK|' + backId + '|' + p.hand.length);
+          const cardsEl = cardEl.querySelector('.opp-cards-row');
+          if (cardsEl && cardsEl.dataset.cardsSig !== cardsSig) {
+            cardsEl.dataset.cardsSig = cardsSig;
+            cardsEl.innerHTML = p.eliminated
+              ? '<span style="font-size:9px;font-weight:900;color:#ef4444;">KO</span>'
+              : (state.revealAll
+                ? p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('')
+                : p.hand.map(() => '<div class="opp-mini-back" style="' + miniBackStyle + '"></div>').join(''));
+          }
+
+          let statusText = 'Waiting', statusCls = '';
+          if (p.eliminated) { statusText = 'KO'; }
+          else if (isKnocker) { statusText = '✊ Knocked'; statusCls = 'knocked'; }
+          else if (isTurn) { statusText = p.hand.length === 4 ? 'Drew 4th!' : 'Thinking'; statusCls = 'active'; }
+
+          const statusEl = cardEl.querySelector('.opp-score-tag, .opp-pill');
+          if (state.revealAll && !p.eliminated) {
+            if (!statusEl || !statusEl.classList.contains('opp-score-tag')) {
+              const tag = document.createElement('span');
+              tag.className = 'opp-score-tag';
+              tag.textContent = ev.label;
+              if (statusEl) statusEl.replaceWith(tag);
+            } else if (statusEl.textContent !== ev.label) {
+              statusEl.textContent = ev.label;
+            }
+          } else {
+            if (!statusEl || !statusEl.classList.contains('opp-pill')) {
+              const pill = document.createElement('span');
+              pill.className = 'opp-pill ' + statusCls;
+              pill.textContent = statusText;
+              if (statusEl) statusEl.replaceWith(pill);
+            } else {
+              statusEl.className = 'opp-pill ' + statusCls;
+              if (statusEl.textContent !== statusText) statusEl.textContent = statusText;
+            }
+          }
+        });
+      }
       function render() {
         el('roundLabel').textContent = 'Game ' + state.gameNum + ' • Rd ' + state.turnRound;
         el('deckLabel').textContent = 'Deck: ' + state.deck.length;
@@ -1754,40 +1859,51 @@
           el('knockPill').textContent = isFinal ? '🚨 LAST TURN! ' + state.players[state.knockerIndex].name + ' Knocked' : '✊ ' + state.players[state.knockerIndex].name + ' Knocked';
           el('knockPill').classList.toggle('last-turn', isFinal);
         }
-        el('opponentsGrid').innerHTML = state.players.slice(1).map((p, i) => {
-          const idx = i + 1, isTurn = state.currentTurn === idx && state.phase === 'cpu', isDealer = state.dealerIndex === idx && !p.eliminated, ev = evalHand(p.hand);
-          const isKnocker = state.knockerIndex === idx;
-          const backInfo = SHOP_CATALOG.backs.find(b => b.id === shopState.equipped.backs) || SHOP_CATALOG.backs[0];
-          const miniBackStyle = 'background:linear-gradient(145deg,' + backInfo.c1 + ',' + backInfo.c2 + ');border-color:' + backInfo.ring + ';';
-          const cards = p.eliminated ? '<span style="font-size:9px;font-weight:900;color:#ef4444;">KO</span>' : (state.revealAll ? p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('') : p.hand.map(() => '<div class="opp-mini-back" style="' + miniBackStyle + '"></div>').join(''));
-          let statusText = 'Waiting', statusCls = '';
-          if (p.eliminated) { statusText = 'KO'; }
-          else if (isKnocker) { statusText = '✊ Knocked'; statusCls = 'knocked'; }
-          else if (isTurn) { statusText = p.hand.length === 4 ? 'Drew 4th!' : 'Thinking'; statusCls = 'active'; }
-          const showKnockOverlay = (state.knockFlashIdx === idx && !state.revealAll);
-          const knockOverlay = showKnockOverlay ? '<div class="opp-knock-overlay"><div class="k-fist">✊</div><div class="k-txt">KNOCK!</div></div>' : '';
-          return '<div class="opp-card ' + (isTurn ? 'active-turn ' : '') + (showKnockOverlay ? 'just-knocked ' : '') + (p.eliminated ? 'eliminated' : '') + '">' +
-            knockOverlay +
-            '<div class="opp-header"><div class="opp-avatar">' + p.avatar + '</div><span class="opp-name">' + p.name + '</span>' + (isDealer ? '<span class="dealer-chip">DEAL</span>' : '') + '</div>' +
-            '<div class="lives-row">' + renderCoinsHTML(p.coins) + '</div>' +
-            '<span class="honor-badge ' + (p.honor ? '' : 'lost') + '">🛡️ ' + (p.honor ? 'HONOR' : 'OUT') + '</span>' +
-            '<div class="opp-cards-row">' + cards + '</div>' +
-            (state.revealAll && !p.eliminated ? '<span class="opp-score-tag">' + ev.label + '</span>' : '<span class="opp-pill ' + statusCls + '">' + statusText + '</span>') +
-            '<div class="opp-bar"></div>' +
-          '</div>';
-        }).join('');
+        const backId = shopState.equipped.backs || 'rocket';
+        const backInfo = SHOP_CATALOG.backs.find(b => b.id === backId) || SHOP_CATALOG.backs[0];
+        const miniBackStyle = 'background:linear-gradient(145deg,' + backInfo.c1 + ',' + backInfo.c2 + ');border-color:' + backInfo.ring + ';';
+        renderOpponentsGrid(backId, miniBackStyle);
+
         const canDraw = state.currentTurn === 0 && state.phase === 'draw' && !state.busy;
         const fin = shopState.equipped.finishes;
         const finCls = fin !== 'standard' ? 'finish-' + fin + ' ' : '';
-        el('deckBtn').innerHTML = makeCardBackSVG(); el('deckBtn').disabled = !canDraw; el('deckBtn').classList.toggle('pile-ready', canDraw);
-        const last3 = state.discard.slice(-3); el('discardBtn').disabled = !canDraw || !last3.length;
-        el('discardBtn').innerHTML = !last3.length ? '<div class="discard-empty">EMPTY</div>' : last3.map((c, i) => '<div class="discard-fan-card ' + (i === last3.length - 1 ? 'top-card ' + (canDraw ? 'pile-ready ' : '') + (state.justDiscarded ? 'disc-anim' : '') : (i === last3.length - 2 ? 'older-1' : 'older-2')) + '"><div class="card ' + finCls + '">' + makeCardFaceSVG(c) + '</div></div>').join('');
+
+        const deckBtn = el('deckBtn');
+        const deckSig = backId + '|' + (canDraw ? '1' : '0');
+        deckBtn.disabled = !canDraw;
+        deckBtn.classList.toggle('pile-ready', canDraw);
+        if (deckBtn.dataset.deckSig !== deckSig) {
+          deckBtn.dataset.deckSig = deckSig;
+          deckBtn.innerHTML = makeCardBackSVG(backId);
+        }
+
+        const discardBtn = el('discardBtn');
+        const last3 = state.discard.slice(-3);
+        discardBtn.disabled = !canDraw || !last3.length;
+        const discSig = last3.length ? (fin + '|' + last3.map(c => c.rank + c.suitIdx).join(',')) : 'EMPTY';
+        if (discardBtn.dataset.discSig === discSig && last3.length) {
+          const topCard = discardBtn.querySelector('.discard-fan-card.top-card');
+          if (topCard) {
+            topCard.classList.toggle('pile-ready', canDraw);
+            topCard.classList.toggle('disc-anim', !!state.justDiscarded);
+          }
+        } else {
+          discardBtn.dataset.discSig = discSig;
+          discardBtn.innerHTML = !last3.length
+            ? '<div class="discard-empty">EMPTY</div>'
+            : last3.map((c, i) => '<div class="discard-fan-card ' + (i === last3.length - 1 ? 'top-card ' + (canDraw ? 'pile-ready ' : '') + (state.justDiscarded ? 'disc-anim' : '') : (i === last3.length - 2 ? 'older-1' : 'older-2')) + '"><div class="card ' + finCls + '">' + makeCardFaceSVG(c) + '</div></div>').join('');
+        }
+
         const me = state.players[0]; if (!me) return;
         const isMyTurn = state.currentTurn === 0 && (state.phase === 'draw' || state.phase === 'discard');
         el('playerZone').classList.toggle('active-turn', isMyTurn);
         el('playerZone').classList.toggle('final-turn-alert', isMyTurn && state.knockerIndex !== null && state.knockerIndex !== 0);
         el('playerDealerChip').style.display = (state.dealerIndex === 0 && !me.eliminated) ? 'inline-flex' : 'none';
-        el('playerCoins').innerHTML = renderCoinsHTML(me.coins);
+        const playerCoinsEl = el('playerCoins');
+        if (playerCoinsEl.dataset.coinsSig !== String(me.coins)) {
+          playerCoinsEl.dataset.coinsSig = String(me.coins);
+          playerCoinsEl.innerHTML = renderCoinsHTML(me.coins);
+        }
         el('playerHonor').className = 'honor-badge ' + (me.honor ? '' : 'lost');
         el('playerHonor').textContent = me.honor ? '🛡️ HONOR' : '💔 OUT';
         const info = bestThreeCardInfo(me.hand), myEv = info.ev;
