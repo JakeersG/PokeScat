@@ -1602,7 +1602,11 @@
           state.discard.push(disc);
           state.justDiscarded = true;
           cpu.turnsTaken += 1;
-          addLog(cpu.name + (takeDiscard ? ' took ' : ' drew, discarded ') + cardLabel(disc));
+          if (takeDiscard && drawn) {
+            addLog(cpu.name + ' took ' + cardLabel(drawn) + ' from Discard, discarded ' + cardLabel(disc));
+          } else {
+            addLog(cpu.name + ' drew from Deck, discarded ' + cardLabel(disc));
+          }
           if (evalHand(cpu.hand).score === 31) { handleScatBlitz(idx); return; }
           render();
           state.justDiscarded = false;
