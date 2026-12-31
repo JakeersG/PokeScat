@@ -43,7 +43,8 @@
         transparent 90%
       );
       background-size: 220% 220%;
-      animation: holoShimmer 2.8s linear infinite;
+      animation: holoShimmer 3.2s linear infinite;
+      animation-delay: var(--holo-delay, 0s);
       mix-blend-mode: multiply;
     }
     @keyframes holoShimmer {
@@ -300,9 +301,10 @@
     }
     .opponents-grid { position: relative; z-index: 6; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex-shrink: 0; }
     .opp-card {
+      position: relative; overflow: hidden;
       background: linear-gradient(180deg, rgba(22, 26, 38, 0.92), rgba(10, 12, 18, 0.92));
       border: 1.5px solid rgba(255, 255, 255, 0.14); border-radius: 13px;
-      padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 5px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
       transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
@@ -317,9 +319,67 @@
     .opp-card.eliminated { opacity: 0.42; filter: grayscale(1); }
     .opp-header { display: flex; align-items: center; gap: 3px; width: 100%; justify-content: center; }
     .opp-avatar {
+      position: relative;
       width: 18px; height: 18px; border-radius: 9999px; border: 1.5px solid #ef4444;
       background: #17181c; color: #ff6b6b; font-weight: 900; font-size: 9px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    /* 1A: Crimson Radar Pulse on active rival's R badge */
+    .opp-card.active-turn .opp-avatar {
+      border-color: #facc15;
+      color: #fef08a;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+    }
+    .opp-card.active-turn .opp-avatar::after {
+      content: "";
+      position: absolute; inset: -3px; border-radius: 50%;
+      border: 2px solid #ef4444;
+      animation: rRadar 1s ease-out infinite;
+    }
+    @keyframes rRadar {
+      0% { transform: scale(0.9); opacity: 0.95; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    /* Option 1: Action Status Pill & Gold Timer Bar */
+    .opp-pill {
+      padding: 1.5px 6px; border-radius: 999px; font-size: 7.5px; font-weight: 900;
+      text-transform: uppercase; background: rgba(255,255,255,0.08); color: #cbd5e1;
+      letter-spacing: 0.03em; margin-top: 1px;
+    }
+    .opp-pill.active { background: #facc15; color: #111; }
+    .opp-pill.knocked { background: #ef4444; color: #fff; }
+    .opp-bar {
+      position: absolute; bottom: 0; left: 0; height: 3px; width: 0%;
+      background: #facc15; transition: width 0.55s linear;
+    }
+    .opp-card.active-turn .opp-bar { width: 100%; }
+    /* Full-Card Knock Overlay */
+    .opp-card.just-knocked {
+      border-color: #ef4444;
+      animation: oppKnockShake 0.45s both;
+    }
+    @keyframes oppKnockShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px) rotate(-1.5deg); }
+      40% { transform: translate(4px, -2px) rotate(1.5deg); }
+      60% { transform: translate(-3px, 0); }
+      80% { transform: translate(3px, 0); }
+    }
+    .opp-knock-overlay {
+      position: absolute; inset: 0; z-index: 5;
+      background: radial-gradient(circle, rgba(239,68,68,0.92), rgba(127,29,29,0.96));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 11px; pointer-events: none;
+      animation: knockOverlayPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .opp-knock-overlay .k-fist { font-size: 30px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6)); }
+    .opp-knock-overlay .k-txt {
+      font-size: 10px; font-weight: 900; letter-spacing: 0.1em; color: #fef08a;
+      text-transform: uppercase; margin-top: 2px;
+    }
+    @keyframes knockOverlayPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
     }
     .opp-name { font-size: 9px; font-weight: 900; color: #fca5a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lives-row { display: flex; align-items: center; gap: 2px; min-height: 12px; }
@@ -539,27 +599,89 @@
     .sd-badge.lose { background: #dc2626; color: #fff; }
     .sd-badge.safe { background: #475569; color: #e2e8f0; }
 
-    /* Scrollable History Fix */
-    .history-wrap { max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 6px 0 10px; padding-right: 2px; }
-    .history-item { flex-shrink: 0; border-radius: 10px; font-size: 11px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); overflow: hidden; }
-    .history-item.win { border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.09); }
-    .history-item.lose { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.09); }
-    .history-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; cursor: pointer; }
-    .history-details { display: none; padding: 6px 10px 8px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 10.5px; }
-    .history-item.expanded .history-details { display: block; }
-    .section-lbl { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin: 6px 0 4px; text-align: left; }
-
-    /* Shop Modal */
-    .shop-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
-    .shop-tab { flex-shrink: 0; padding: 6px 9px; border-radius: 8px; font-size: 10px; font-weight: 900; text-transform: uppercase; cursor: pointer; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #cbd5e1; }
-    .shop-tab.active { border-color: #facc15; background: rgba(250,204,21,0.2); color: #fef08a; }
-    .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 250px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-bottom: 10px; }
-    .shop-item { border-radius: 12px; padding: 9px 7px; text-align: center; border: 1.5px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .shop-item.equipped { border-color: #34d399; background: rgba(16,185,129,0.12); }
-    .shop-item-icon { font-size: 22px; line-height: 1.1; }
-    .shop-item-name { font-size: 10.5px; font-weight: 900; color: #f8fafc; }
-    .shop-item-btn { width: 100%; padding: 5px 6px; border-radius: 8px; border: none; font-size: 10px; font-weight: 900; text-transform: uppercase; cursor: pointer; background: linear-gradient(180deg, #fde047, #d97706); color: #111; }
-    .shop-item-btn.equip { background: linear-gradient(180deg, #60a5fa, #2563eb); color: #fff; }
+    /* Option A: Big-Card 2x2 Showcase (Syncs with Shop Card Finishes) */
+    .big2-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .big2-box {
+      border-radius: 14px; padding: 10px 6px 8px; text-align: center;
+      background: rgba(30,41,59,0.72); border: 1.5px solid rgba(255,255,255,0.14);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .big2-box.win { border-color: #34d399; background: linear-gradient(160deg, rgba(16,185,129,0.28), rgba(250,204,21,0.14)); }
+    .big2-box.lose { border-color: #ef4444; background: linear-gradient(160deg, rgba(220,38,38,0.3), rgba(127,29,29,0.45)); }
+    .big2-head { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 3px; font-size: 11px; font-weight: 900; color: #fff; }
+    .big2-score { font-size: 12px; color: #fde047; }
+    .big2-cards { display: flex; justify-content: center; gap: 4px; }
+    .big-card-mini {
+      width: 34px; height: 50px; border-radius: 6px; background: #fff; border: 1px solid #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; line-height: 1; position: relative; overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.45);
+    }
+    .big-card-mini .bc-rank { font-size: 13px; }
+    .big-card-mini .bc-suit { font-size: 12px; margin-top: 2px; }
+    /* Synced with Shop Card Finishes */
+    .big-card-mini.finish-cream { background: #fef9c3; border-color: #d4b96a; }
+    .big-card-mini.finish-dark { background: #0f172a; border-color: #38bdf8; }
+    .big-card-mini.finish-holo::after {
+      content: ""; position: absolute; inset: 0; border-radius: 5px; pointer-events: none;
+      background: linear-gradient(115deg, transparent 15%, rgba(244,114,182,0.45) 30%, rgba(56,189,248,0.45) 45%, rgba(250,204,21,0.45) 60%, rgba(52,211,153,0.45) 75%, transparent 90%);
+      background-size: 220% 220%;
+      animation: holoShimmer 3.2s linear infinite;
+      animation-delay: var(--holo-delay, 0s);
+      mix-blend-mode: multiply;
+    }
+    .shop-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      margin: 10px 0 12px; padding: 4px; border-radius: 12px;
+      background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .shop-tab {
+      padding: 7px 4px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: #94a3b8;
+      font-size: 9.5px; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 0.03em; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .shop-tab:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.05); }
+    .shop-tab.active {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(217, 119, 6, 0.2));
+      border-color: rgba(250, 204, 21, 0.65); color: #fef08a;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      max-height: 290px; overflow-y: auto; padding-right: 2px;
+      margin-bottom: 12px;
+    }
+    .shop-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 8px; border-radius: 13px;
+      background: rgba(30, 41, 59, 0.68);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .shop-item.equipped {
+      border-color: #34d399;
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.22), rgba(15, 23, 42, 0.85));
+    }
+    .shop-item-icon {
+      font-size: 26px; line-height: 1; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shop-item-name {
+      font-size: 10.5px; font-weight: 800; color: #f8fafc; text-align: center;
+    }
+    .shop-item-btn {
+      width: 100%; padding: 6px 8px; border-radius: 8px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      background: linear-gradient(180deg, #fde047, #d97706); color: #111;
+      font-size: 10px; font-weight: 900; text-transform: uppercase;
+      cursor: pointer; transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .shop-item-btn.equip {
+      background: linear-gradient(180deg, #475569, #334155);
+      border-color: rgba(255, 255, 255, 0.25); color: #f8fafc;
+    }
+    .shop-item-btn:active:not(:disabled) { transform: scale(0.96); }
     .shop-item-btn.equipped { background: rgba(16,185,129,0.3); color: #6ee7b7; border: 1px solid #34d399; cursor: default; }
     .shop-item-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .shop-coin-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.55); color: #fef08a; font-size: 11px; font-weight: 900; }
@@ -670,9 +792,9 @@
   <!-- Showdown Modal -->
   <div id="showdownModal" class="modal-backdrop">
     <div class="modal-card">
-      <div id="sdTitle" class="modal-title">Showdown!</div>
+      <div id="sdTitle" class="modal-title">Game Complete</div>
       <p id="sdSub" class="modal-sub"></p>
-      <div id="sdGrid" class="showdown-grid"></div>
+      <div id="sdGrid" class="big2-grid"></div>
       <button type="button" id="sdSkipSetBtn" class="modal-btn danger hidden">⏭ Skip to Next Set</button>
       <button type="button" id="nextRoundBtn" class="modal-btn gold">Next Game</button>
     </div>
@@ -683,7 +805,7 @@
     <div id="gameOverCard" class="modal-card">
       <div id="goTitle" class="modal-title">Victory!</div>
       <p id="goSub" class="modal-sub"></p>
-      <div id="goGrid" class="showdown-grid"></div>
+      <div id="goGrid" class="big2-grid"></div>
       <div class="section-lbl" style="text-align:center;">Next Set Difficulty</div>
       <div class="diff-grid">
         <button type="button" class="diff-btn" data-diff="easy">Easy</button>
@@ -797,7 +919,7 @@
       const state = {
         players: [], deck: [], discard: [], currentTurn: 0, dealerIndex: 0,
         gameNum: 1, turnRound: 1, turnsInRound: 0, phase: 'idle',
-        knockerIndex: null, finalTurnsRemaining: 0, revealAll: false, busy: false,
+        knockerIndex: null, knockFlashIdx: null, finalTurnsRemaining: 0, revealAll: false, busy: false,
         knockConfirm: false, difficulty: 'normal', shiny: false, sound: true, haptics: true,
         matchRecorded: false, roundLog: [], setRecord: { wins: 0, losses: 0 },
         justDrawn: false, justDiscarded: false
@@ -819,10 +941,15 @@
       function loadShop() {
         try {
           const d = JSON.parse(localStorage.getItem(STORAGE_SHOP) || 'null');
-          if (!d) return;
-          if (typeof d.coins === 'number') shopState.coins = d.coins;
-          if (d.unlocked) Object.assign(shopState.unlocked, d.unlocked);
-          if (d.equipped) Object.assign(shopState.equipped, d.equipped);
+          if (d) {
+            if (typeof d.coins === 'number' && d.coins >= 0) shopState.coins = d.coins;
+            if (d.unlocked) {
+              Object.keys(shopState.unlocked).forEach(k => {
+                if (Array.isArray(d.unlocked[k])) shopState.unlocked[k] = d.unlocked[k];
+              });
+            }
+            if (d.equipped) Object.assign(shopState.equipped, d.equipped);
+          }
         } catch (_) {}
       }
       function saveShop() { try { localStorage.setItem(STORAGE_SHOP, JSON.stringify({ coins:shopState.coins, unlocked:shopState.unlocked, equipped:shopState.equipped })); } catch (_) {} }
@@ -1138,7 +1265,7 @@
         clearTimers(); stopStarfall(); clearKnockConfirm();
         el('showdownModal').classList.remove('open'); el('gameOverModal').classList.remove('open');
         state.deck = createDeck(); state.discard = []; clearLog(); state.turnRound = 1; state.turnsInRound = 0;
-        state.knockerIndex = null; state.finalTurnsRemaining = 0; state.revealAll = false; state.busy = false;
+        state.knockerIndex = null; state.knockFlashIdx = null; state.finalTurnsRemaining = 0; state.revealAll = false; state.busy = false;
         state.justDrawn = false; state.justDiscarded = false;
         state.players.forEach(p => { p.hand = []; p.turnsTaken = 0; });
         const alive = getAliveIndices(); if (alive.length <= 1) { finishMatch(alive[0]); return; }
@@ -1206,10 +1333,10 @@
         clearKnockConfirm(); triggerKnock(0);
       }
       function triggerKnock(idx) {
-        clearKnockConfirm(); state.knockerIndex = idx; state.finalTurnsRemaining = getAliveIndices().length - 1; state.busy = true;
+        clearKnockConfirm(); state.knockerIndex = idx; state.knockFlashIdx = idx; state.finalTurnsRemaining = getAliveIndices().length - 1; state.busy = true;
         AudioFX.knock(); haptic([35, 30, 50]); shakeScreen(); flashEdge('lose');
         addLog('✊ ' + state.players[idx].name + ' KNOCKED!', 'knock'); render();
-        schedule(() => { state.busy = false; advanceTurn(true); }, 600);
+        schedule(() => { state.knockFlashIdx = null; state.busy = false; advanceTurn(true); }, 1500);
       }
       function advanceTurn(justKnocked) {
         state.turnsInRound += 1;
@@ -1291,7 +1418,7 @@
           if (player.coins > 0) player.coins -= 1;
           else if (player.honor) { player.honor = false; player.eliminated = true; player.koGame = state.gameNum; ko = true; }
         }
-        return ko ? { badge:'☠️ KNOCKED OUT', ko:true } : { badge: amount === 2 ? '💥 -2 COINS' : '💥 -1 COIN', ko:false };
+        return ko ? { badge:'☠️ KNOCKED OUT', ko:true } : { badge: amount === 2 ? '-2 COINS' : '-1 COIN', ko:false };
       }
       function resolveKnockShowdown() {
         const scored = getAliveIndices().map(idx => ({ idx, p:state.players[idx], ev:evalHand(state.players[idx].hand) }));
@@ -1299,13 +1426,46 @@
         const losers = scored.filter(s => s.ev.score === minScore), soleKnocker = losers.length === 1 && losers[0].idx === state.knockerIndex;
         const results = scored.map(s => {
           if (losers.some(l => l.idx === s.idx)) { const pen = applyPenalty(s.p, soleKnocker ? 2 : 1); return { p:s.p, ev:s.ev, badge:pen.badge, badgeCls:'lose', cardCls:'lose' }; }
-          if (s.ev.score === maxScore) return { p:s.p, ev:s.ev, badge:'👑 TOP HAND', badgeCls:'win', cardCls:'win' };
-          return { p:s.p, ev:s.ev, badge:'SAFE', badgeCls:'safe', cardCls:'' };
+          if (s.ev.score === maxScore) return { p:s.p, ev:s.ev, badge:'Top Hand', badgeCls:'win', cardCls:'win' };
+          return { p:s.p, ev:s.ev, badge:'Safe', badgeCls:'safe', cardCls:'' };
         });
-        showShowdown('Showdown!', soleKnocker ? state.players[state.knockerIndex].name + ' knocked sole lowest — DOUBLE penalty!' : 'Lowest score (' + minScore + ') loses 1 life!', results);
+        showShowdown('Game Complete', soleKnocker ? state.players[state.knockerIndex].name + ' knocked sole lowest — DOUBLE penalty!' : 'Lowest score (' + minScore + ') loses 1 coin', results);
       }
       function buildShowdownHTML(results) {
-        return results.map(r => '<div class="sd-box ' + r.cardCls + '"><div style="font-size:11px;font-weight:900;">' + r.p.name + '</div><div style="display:flex;gap:3px;">' + r.p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join(' ') + '</div><div style="font-size:11px;font-weight:900;color:#fde047;">' + r.ev.label + '</div><span class="sd-badge ' + r.badgeCls + '">' + r.badge + '</span></div>').join('');
+        const sorted = results.slice().sort((a, b) => b.ev.score - a.ev.score);
+        let curRank = 1;
+        return sorted.map((r, i) => {
+          if (i > 0 && r.ev.score !== sorted[i - 1].ev.score) curRank = i + 1;
+          const suffix = curRank === 1 ? 'st' : curRank === 2 ? 'nd' : curRank === 3 ? 'rd' : 'th';
+          const rankLbl = curRank + suffix;
+          return '<div class="lb-row ' + r.cardCls + '">' +
+            '<div class="lb-left">' +
+              '<div class="lb-name"><span class="lb-rank">' + rankLbl + '</span> ' + r.p.name + '</div>' +
+              '<div class="lb-cards">' + r.p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('') + '</div>' +
+            '</div>' +
+            '<div class="lb-right">' +
+              '<div class="lb-score">' + r.ev.label + '</div>' +
+              '<span class="lb-badge ' + r.badgeCls + '">' + r.badge + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+      function buildShowdownHTML(results) {
+        const fin = shopState.equipped.finishes || 'standard';
+        const finCls = fin !== 'standard' ? 'finish-' + fin : '';
+        return results.map(r => {
+          const cardsHTML = r.p.hand.map(c =>
+            '<div class="big-card-mini ' + finCls + '" style="color:' + SUITS[c.suitIdx].color + ';">' +
+              '<span class="bc-rank">' + c.rank + '</span>' +
+              '<span class="bc-suit">' + SUITS[c.suitIdx].sym + '</span>' +
+            '</div>'
+          ).join('');
+          return '<div class="big2-box ' + r.cardCls + '">' +
+            '<div class="big2-head"><span>' + r.p.name + '</span><span class="big2-score">' + r.ev.label + '</span></div>' +
+            '<div class="big2-cards">' + cardsHTML + '</div>' +
+            '<span class="sd-badge ' + r.badgeCls + '">' + r.badge + '</span>' +
+          '</div>';
+        }).join('');
       }
       function showShowdown(title, sub, results) {
         const aliveAfter = getAliveIndices(); state.busy = false;
@@ -1366,7 +1526,12 @@
       }
 
       function renderCoinsHTML(count) { let h = ''; for (let i = 0; i < 4; i++) h += '<span class="mini-coin ' + (i < count ? '' : 'lost') + '"></span>'; return h; }
+      function syncHoloPhase() {
+        const phaseSec = ((performance.now() / 1000) % 3.2).toFixed(3);
+        document.documentElement.style.setProperty('--holo-delay', '-' + phaseSec + 's');
+      }
       function render() {
+        syncHoloPhase();
         el('roundLabel').textContent = 'Game ' + state.gameNum + ' • Rd ' + state.turnRound;
         el('deckLabel').textContent = 'Deck: ' + state.deck.length;
         updateSetRecordUI();
@@ -1378,10 +1543,25 @@
         }
         el('opponentsGrid').innerHTML = state.players.slice(1).map((p, i) => {
           const idx = i + 1, isTurn = state.currentTurn === idx && state.phase === 'cpu', isDealer = state.dealerIndex === idx && !p.eliminated, ev = evalHand(p.hand);
+          const isKnocker = state.knockerIndex === idx;
           const backInfo = SHOP_CATALOG.backs.find(b => b.id === shopState.equipped.backs) || SHOP_CATALOG.backs[0];
           const miniBackStyle = 'background:linear-gradient(145deg,' + backInfo.c1 + ',' + backInfo.c2 + ');border-color:' + backInfo.ring + ';';
           const cards = p.eliminated ? '<span style="font-size:9px;font-weight:900;color:#ef4444;">KO</span>' : (state.revealAll ? p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('') : p.hand.map(() => '<div class="opp-mini-back" style="' + miniBackStyle + '"></div>').join(''));
-          return '<div class="opp-card ' + (isTurn ? 'active-turn' : '') + ' ' + (p.eliminated ? 'eliminated' : '') + '"><div class="opp-header"><div class="opp-avatar">' + p.avatar + '</div><span class="opp-name">' + p.name + '</span>' + (isDealer ? '<span class="dealer-chip">DEAL</span>' : '') + '</div><div class="lives-row">' + renderCoinsHTML(p.coins) + '</div><span class="honor-badge ' + (p.honor ? '' : 'lost') + '">🛡️ ' + (p.honor ? 'HONOR' : 'OUT') + '</span><div class="opp-cards-row">' + cards + '</div>' + (state.revealAll && !p.eliminated ? '<span class="opp-score-tag">' + ev.label + '</span>' : '') + '</div>';
+          let statusText = 'Waiting', statusCls = '';
+          if (p.eliminated) { statusText = 'KO'; }
+          else if (isKnocker) { statusText = '✊ Knocked'; statusCls = 'knocked'; }
+          else if (isTurn) { statusText = p.hand.length === 4 ? 'Drew 4th!' : 'Thinking'; statusCls = 'active'; }
+          const showKnockOverlay = (state.knockFlashIdx === idx && !state.revealAll);
+          const knockOverlay = showKnockOverlay ? '<div class="opp-knock-overlay"><div class="k-fist">✊</div><div class="k-txt">KNOCK!</div></div>' : '';
+          return '<div class="opp-card ' + (isTurn ? 'active-turn ' : '') + (showKnockOverlay ? 'just-knocked ' : '') + (p.eliminated ? 'eliminated' : '') + '">' +
+            knockOverlay +
+            '<div class="opp-header"><div class="opp-avatar">' + p.avatar + '</div><span class="opp-name">' + p.name + '</span>' + (isDealer ? '<span class="dealer-chip">DEAL</span>' : '') + '</div>' +
+            '<div class="lives-row">' + renderCoinsHTML(p.coins) + '</div>' +
+            '<span class="honor-badge ' + (p.honor ? '' : 'lost') + '">🛡️ ' + (p.honor ? 'HONOR' : 'OUT') + '</span>' +
+            '<div class="opp-cards-row">' + cards + '</div>' +
+            (state.revealAll && !p.eliminated ? '<span class="opp-score-tag">' + ev.label + '</span>' : '<span class="opp-pill ' + statusCls + '">' + statusText + '</span>') +
+            '<div class="opp-bar"></div>' +
+          '</div>';
         }).join('');
         const canDraw = state.currentTurn === 0 && state.phase === 'draw' && !state.busy;
         const fin = shopState.equipped.finishes;
