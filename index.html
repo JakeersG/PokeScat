@@ -685,6 +685,14 @@
     .shop-item-btn.equipped { background: rgba(16,185,129,0.3); color: #6ee7b7; border: 1px solid #34d399; cursor: default; }
     .shop-item-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .shop-coin-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.55); color: #fef08a; font-size: 11px; font-weight: 900; }
+    .section-lbl { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin: 6px 0 4px; text-align: left; }
+    .history-wrap { max-height: 170px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 6px 0 10px; padding-right: 2px; }
+    .history-item { flex-shrink: 0; border-radius: 10px; font-size: 11px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); overflow: hidden; }
+    .history-item.win { border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.1); }
+    .history-item.lose { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+    .history-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; cursor: pointer; gap: 6px; }
+    .history-details { display: none; padding: 6px 9px 8px; border-top: 1px solid rgba(255,255,255,0.09); background: rgba(0,0,0,0.28); font-size: 10px; color: #e2e8f0; }
+    .history-item.expanded .history-details { display: block; }
   </style>
 </head>
 <body>
