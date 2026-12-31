@@ -1063,7 +1063,7 @@
         knockerIndex: null, knockFlashIdx: null, finalTurnsRemaining: 0, revealAll: false, busy: false,
         knockConfirm: false, difficulty: 'normal', shiny: false, sound: true, haptics: true,
         matchRecorded: false, roundLog: [], setRecord: { wins: 0, losses: 0 },
-        justDrawn: false, justDiscarded: false
+        justDrawn: false, justDiscarded: false, lastShowdown: null
       };
 
       let timers = [];
@@ -1213,7 +1213,8 @@
             gameNum: state.gameNum, turnRound: state.turnRound, turnsInRound: state.turnsInRound,
             phase: state.phase, knockerIndex: state.knockerIndex,
             finalTurnsRemaining: state.finalTurnsRemaining, revealAll: state.revealAll,
-            roundLog: state.roundLog, matchRecorded: state.matchRecorded
+            roundLog: state.roundLog, matchRecorded: state.matchRecorded,
+            lastShowdown: state.lastShowdown
           }));
         } catch (_) {}
       }
@@ -1228,6 +1229,7 @@
             phase: m.phase || 'draw', knockerIndex: m.knockerIndex ?? null,
             finalTurnsRemaining: m.finalTurnsRemaining || 0, revealAll: !!m.revealAll,
             roundLog: Array.isArray(m.roundLog) ? m.roundLog : [], matchRecorded: !!m.matchRecorded,
+            lastShowdown: m.lastShowdown || null,
             busy: false, knockConfirm: false, justDrawn: false, justDiscarded: false
           });
           return true;
@@ -1462,7 +1464,7 @@
         el('showdownModal').classList.remove('open'); el('gameOverModal').classList.remove('open');
         state.deck = createDeck(); state.discard = []; clearLog(); state.turnRound = 1; state.turnsInRound = 0;
         state.knockerIndex = null; state.knockFlashIdx = null; state.finalTurnsRemaining = 0; state.revealAll = false; state.busy = false;
-        state.justDrawn = false; state.justDiscarded = false;
+        state.justDrawn = false; state.justDiscarded = false; state.lastShowdown = null;
         state.players.forEach(p => { p.hand = []; p.turnsTaken = 0; });
         const alive = getAliveIndices(); if (alive.length <= 1) { finishMatch(alive[0]); return; }
         for (let r = 0; r < 3; r++) for (const idx of alive) state.players[idx].hand.push(state.deck.pop());
@@ -1653,7 +1655,9 @@
       function showShowdown(title, sub, results) {
         const aliveAfter = getAliveIndices(); state.busy = false;
         if (aliveAfter.length <= 1) { finishMatch(aliveAfter[0], results); return; }
-        el('sdTitle').textContent = title; el('sdSub').textContent = sub; el('sdGrid').innerHTML = buildShowdownHTML(results);
+        const gridHTML = buildShowdownHTML(results);
+        state.lastShowdown = { title, sub, gridHTML };
+        el('sdTitle').textContent = title; el('sdSub').textContent = sub; el('sdGrid').innerHTML = gridHTML;
         el('sdSkipSetBtn').classList.toggle('hidden', !state.players[0].eliminated);
         el('showdownModal').classList.add('open'); state.phase = 'showdown'; render();
       }
@@ -1818,7 +1822,15 @@
           } else if (state.phase === 'discard') {
             setPrompt('Tap 1 card to discard.');
           } else if (state.phase === 'showdown') {
-            el('showdownModal').classList.add('open');
+            if (state.lastShowdown && state.lastShowdown.gridHTML) {
+              el('sdTitle').textContent = state.lastShowdown.title;
+              el('sdSub').textContent = state.lastShowdown.sub;
+              el('sdGrid').innerHTML = state.lastShowdown.gridHTML;
+              el('sdSkipSetBtn').classList.toggle('hidden', !state.players[0].eliminated);
+              el('showdownModal').classList.add('open');
+            } else {
+              startRound();
+            }
           }
         }
         el('enterGameBtn').addEventListener('click', () => { AudioFX.card(); el('homeSplash').classList.add('leaving'); setTimeout(() => { el('homeSplash').style.display = 'none'; }, 380); });
