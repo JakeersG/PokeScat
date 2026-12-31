@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>PokéScat: Celadon Casino</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23090a0d' stroke='%23ef4444' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-size='38' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090a0d'/%3E%3Ccircle cx='90' cy='90' r='74' fill='%23090a0d' stroke='%23ef4444' stroke-width='10'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial,sans-serif' font-size='102' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg-outer: #07080c;
@@ -707,6 +708,7 @@
       <div class="section-lbl" style="display:flex;justify-content:space-between;"><span>Last 10 Sets (Tap to view)</span><span id="recordSummary" style="color:#34d399;">0W - 0L</span></div>
       <div id="historyList" class="history-wrap"></div>
       <button type="button" id="menuSoundBtn" class="modal-btn secondary">Audio: ON</button>
+      <button type="button" id="menuVibeBtn" class="modal-btn secondary">Vibration: ON</button>
       <button type="button" id="menuRestartBtn" class="modal-btn gold">Restart Set</button>
       <button type="button" id="closeStatsBtn" class="modal-btn primary">Close</button>
       <button type="button" id="clearHistoryBtn" class="modal-btn danger">Clear Record</button>
@@ -738,6 +740,7 @@
       const STORAGE_HISTORY = 'pokescat_celadon_history_v2';
       const STORAGE_PREFS = 'pokescat_celadon_prefs_v2';
       const STORAGE_SET_RECORD = 'pokescat_celadon_set_record_v1';
+      const STORAGE_MATCH = 'pokescat_celadon_match_v1';
       const STORAGE_SHOP = 'pokescat_celadon_shop_v1';
       const UNIFIED_BALANCE_KEY = 'celadon_unified_balance_v1';
 
@@ -795,7 +798,7 @@
         players: [], deck: [], discard: [], currentTurn: 0, dealerIndex: 0,
         gameNum: 1, turnRound: 1, turnsInRound: 0, phase: 'idle',
         knockerIndex: null, finalTurnsRemaining: 0, revealAll: false, busy: false,
-        knockConfirm: false, difficulty: 'normal', shiny: false, sound: true,
+        knockConfirm: false, difficulty: 'normal', shiny: false, sound: true, haptics: true,
         matchRecorded: false, roundLog: [], setRecord: { wins: 0, losses: 0 },
         justDrawn: false, justDiscarded: false
       };
@@ -809,6 +812,7 @@
       function clearKnockConfirm() { state.knockConfirm = false; if (knockResetTimer) { clearTimeout(knockResetTimer); knockResetTimer = null; } }
       /* Haptics ONLY on key game events (never on normal draws or face cards) */
       function haptic(pattern) {
+        if (!state.haptics) return;
         try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
       }
 
@@ -832,40 +836,98 @@
           avEl.className = 'trainer-avatar ' + avObj.cls;
           avEl.innerHTML = avObj.html;
         }
-        const layer = el('ambientLayer');
-        if (layer) layer.innerHTML = '';
       }
       function renderShop() {
-        if (el('shopCoinsDisplay')) el('shopCoinsDisplay').textContent = '🪙 ' + shopState.coins;
-        document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === shopState.activeCat));
-        const grid = el('shopGrid'); if (!grid) return;
-        const cat = shopState.activeCat, items = SHOP_CATALOG[cat] || [], owned = shopState.unlocked[cat] || [], eq = shopState.equipped[cat];
-        grid.innerHTML = items.map(it => {
-          const isOwned = owned.includes(it.id), isEq = eq === it.id;
-          let btnHTML = isEq ? '<button type="button" class="shop-item-btn equipped" disabled>Equipped</button>'
-            : (isOwned ? '<button type="button" class="shop-item-btn equip" data-act="equip" data-id="' + it.id + '">Equip</button>'
-              : '<button type="button" class="shop-item-btn" data-act="buy" data-id="' + it.id + '" ' + (shopState.coins < it.price ? 'disabled' : '') + '>🪙 ' + it.price + '</button>');
-          const iconHTML = cat === 'avatars'
-            ? '<div class="av-preview ' + it.cls + '">' + it.html + '</div>'
-            : '<div class="shop-item-icon">' + it.icon + '</div>';
-          return '<div class="shop-item ' + (isEq ? 'equipped' : '') + '">' + iconHTML + '<div class="shop-item-name">' + it.name + '</div>' + btnHTML + '</div>';
+        const coinsEl = el('shopCoinsDisplay');
+        if (coinsEl) coinsEl.textContent = '🪙 ' + shopState.coins;
+        document.querySelectorAll('.shop-tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.cat === shopState.activeCat);
+        });
+        const cat = shopState.activeCat || 'backs';
+        const items = SHOP_CATALOG[cat] || [];
+        const unlocked = shopState.unlocked[cat] || [];
+        const equipped = shopState.equipped[cat];
+        const grid = el('shopGrid');
+        if (!grid) return;
+        grid.innerHTML = items.map(item => {
+          const isUnlocked = unlocked.includes(item.id) || item.price === 0;
+          const isEquipped = equipped === item.id;
+          const canAfford = shopState.coins >= item.price;
+          const previewHTML = cat === 'avatars'
+            ? '<div class="av-preview ' + item.cls + '">' + item.html + '</div>'
+            : '<div class="shop-item-icon">' + item.icon + '</div>';
+          let btnHTML = '';
+          if (isEquipped) {
+            btnHTML = '<button type="button" class="shop-item-btn equipped" disabled>Equipped</button>';
+          } else if (isUnlocked) {
+            btnHTML = '<button type="button" class="shop-item-btn equip" data-action="equip" data-id="' + item.id + '">Equip</button>';
+          } else {
+            btnHTML = '<button type="button" class="shop-item-btn" data-action="buy" data-id="' + item.id + '" ' + (canAfford ? '' : 'disabled') + '>🪙 ' + item.price + '</button>';
+          }
+          return '<div class="shop-item ' + (isEquipped ? 'equipped' : '') + '">' +
+            previewHTML +
+            '<div class="shop-item-name">' + item.name + '</div>' +
+            btnHTML +
+          '</div>';
         }).join('');
-        grid.querySelectorAll('.shop-item-btn[data-act]').forEach(btn => {
+        grid.querySelectorAll('button[data-action]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const act = btn.dataset.act, id = btn.dataset.id, item = items.find(x => x.id === id);
+            const id = btn.dataset.id;
+            const action = btn.dataset.action;
+            const item = items.find(i => i.id === id);
             if (!item) return;
-            if (act === 'buy') {
-              if (shopState.coins < item.price || owned.includes(id)) return;
-              shopState.coins -= item.price; shopState.unlocked[cat].push(id); shopState.equipped[cat] = id;
+            if (action === 'buy') {
+              if (shopState.coins < item.price) return;
+              shopState.coins -= item.price;
+              if (!shopState.unlocked[cat]) shopState.unlocked[cat] = [];
+              if (!shopState.unlocked[cat].includes(id)) shopState.unlocked[cat].push(id);
+              shopState.equipped[cat] = id;
               AudioFX.improve();
-            } else { shopState.equipped[cat] = id; AudioFX.card(); }
-            saveShop(); applyCosmetics(); render(); renderShop();
+            } else if (action === 'equip') {
+              shopState.equipped[cat] = id;
+              AudioFX.card();
+            }
+            saveShop();
+            applyCosmetics();
+            renderShop();
+            render();
           });
         });
       }
-
-      function loadPrefs() { try { const d = JSON.parse(localStorage.getItem(STORAGE_PREFS) || 'null'); if (!d) return; if (['easy','normal','boss'].includes(d.difficulty)) state.difficulty = d.difficulty; if (typeof d.shiny === 'boolean') state.shiny = d.shiny; if (typeof d.sound === 'boolean') state.sound = d.sound; } catch (_) {} }
-      function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify({ difficulty:state.difficulty, shiny:state.shiny, sound:state.sound })); } catch (_) {} }
+      function loadPrefs() { try { const d = JSON.parse(localStorage.getItem(STORAGE_PREFS) || 'null'); if (!d) return; if (['easy','normal','boss'].includes(d.difficulty)) state.difficulty = d.difficulty; if (typeof d.shiny === 'boolean') state.shiny = d.shiny; if (typeof d.sound === 'boolean') state.sound = d.sound; if (typeof d.haptics === 'boolean') state.haptics = d.haptics; } catch (_) {} }
+      function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify({ difficulty:state.difficulty, shiny:state.shiny, sound:state.sound, haptics:state.haptics })); } catch (_) {} }
+      function saveMatch() {
+        try {
+          if (state.phase === 'idle' || state.phase === 'gameover' || !state.players.length) {
+            localStorage.removeItem(STORAGE_MATCH);
+            return;
+          }
+          localStorage.setItem(STORAGE_MATCH, JSON.stringify({
+            players: state.players, deck: state.deck, discard: state.discard,
+            currentTurn: state.currentTurn, dealerIndex: state.dealerIndex,
+            gameNum: state.gameNum, turnRound: state.turnRound, turnsInRound: state.turnsInRound,
+            phase: state.phase, knockerIndex: state.knockerIndex,
+            finalTurnsRemaining: state.finalTurnsRemaining, revealAll: state.revealAll,
+            roundLog: state.roundLog, matchRecorded: state.matchRecorded
+          }));
+        } catch (_) {}
+      }
+      function loadMatch() {
+        try {
+          const m = JSON.parse(localStorage.getItem(STORAGE_MATCH) || 'null');
+          if (!m || !Array.isArray(m.players) || m.players.length !== 4) return false;
+          Object.assign(state, {
+            players: m.players, deck: m.deck || [], discard: m.discard || [],
+            currentTurn: m.currentTurn || 0, dealerIndex: m.dealerIndex || 0,
+            gameNum: m.gameNum || 1, turnRound: m.turnRound || 1, turnsInRound: m.turnsInRound || 0,
+            phase: m.phase || 'draw', knockerIndex: m.knockerIndex ?? null,
+            finalTurnsRemaining: m.finalTurnsRemaining || 0, revealAll: !!m.revealAll,
+            roundLog: Array.isArray(m.roundLog) ? m.roundLog : [], matchRecorded: !!m.matchRecorded,
+            busy: false, knockConfirm: false, justDrawn: false, justDiscarded: false
+          });
+          return true;
+        } catch (_) { return false; }
+      }
       function loadHistory() { try { const l = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
       function saveHistoryEntry(entry) { try { const l = loadHistory(); l.unshift(entry); localStorage.setItem(STORAGE_HISTORY, JSON.stringify(l.slice(0, 10))); } catch (_) {} }
       function loadSetRecord() { try { const d = JSON.parse(localStorage.getItem(STORAGE_SET_RECORD) || 'null'); if (d && typeof d.wins === 'number' && typeof d.losses === 'number') state.setRecord = { wins:d.wins, losses:d.losses }; } catch (_) {} }
@@ -1021,9 +1083,16 @@
       function setDifficulty(diff) { state.difficulty = diff; savePrefs(); updateDifficultyUI(); }
       function updateDifficultyUI() {
         if (el('diffBadge')) el('diffBadge').textContent = state.difficulty.toUpperCase();
-        document.querySelectorAll('.diff-btn').forEach(b => { b.className = 'diff-btn'; if (b.dataset.diff === state.difficulty) b.classList.add('active-' + b.dataset.diff); });
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.className = 'diff-btn';
+          if (b.dataset.diff === state.difficulty) b.classList.add('active-' + b.dataset.diff);
+        });
       }
-      function updateSoundUI() { if (el('soundBtn')) el('soundBtn').textContent = state.sound ? '🔊' : '🔇'; if (el('menuSoundBtn')) el('menuSoundBtn').textContent = 'Audio: ' + (state.sound ? 'ON' : 'OFF'); }
+      function updateSoundUI() {
+        if (el('soundBtn')) el('soundBtn').textContent = state.sound ? '🔊' : '🔇';
+        if (el('menuSoundBtn')) el('menuSoundBtn').textContent = 'Audio: ' + (state.sound ? 'ON' : 'OFF');
+        if (el('menuVibeBtn')) el('menuVibeBtn').textContent = 'Vibration: ' + (state.haptics ? 'ON' : 'OFF');
+      }
       function updateFullscreenUI() {
         const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
         if (el('fsBtn')) el('fsBtn').textContent = isFs ? '✕' : '⛶';
@@ -1270,8 +1339,21 @@
             prizeMsg = ' +₽' + prize.toLocaleString() + ' & +1 Shop Coin!';
           } else state.setRecord.losses += 1;
           saveSetRecord();
-          const sorted = state.players.slice().sort((a, b) => (a.eliminated === b.eliminated) ? ((b.koGame || 999) - (a.koGame || 999)) : (a.eliminated ? 1 : -1));
-          const standings = sorted.map((p, i) => ({ place: (i + 1) + (i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'), name: p.name, coins: p.coins, ko: p.eliminated }));
+          const sorted = state.players.slice().sort((a, b) => {
+            if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+            if (!a.eliminated && !b.eliminated) return b.coins - a.coins;
+            return (b.koGame || 0) - (a.koGame || 0);
+          });
+          const rankKey = (p) => p.eliminated ? 'KO|' + (p.koGame || 0) : 'ALIVE|' + (p.honor ? 1 : 0) + '|' + p.coins;
+          const counts = {};
+          sorted.forEach(p => { const k = rankKey(p); counts[k] = (counts[k] || 0) + 1; });
+          let curRank = 1;
+          const standings = sorted.map((p, i) => {
+            if (i > 0 && rankKey(sorted[i]) !== rankKey(sorted[i - 1])) curRank = i + 1;
+            const suffix = curRank === 1 ? 'st' : curRank === 2 ? 'nd' : curRank === 3 ? 'rd' : 'th';
+            const place = (counts[rankKey(p)] > 1 ? 'T-' : '') + curRank + suffix;
+            return { place, name: p.name, coins: p.coins, ko: p.eliminated };
+          });
           saveHistoryEntry({ won:champ.isHuman, winner:champ.name, difficulty:state.difficulty, rounds:state.gameNum, standings, date:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}) });
           renderHistory(); updateSetRecordUI();
         }
@@ -1336,12 +1418,28 @@
         el('knockBtn').classList.toggle('danger', state.knockConfirm);
         el('knockBtn').classList.toggle('gold', !state.knockConfirm);
         el('knockBtn').textContent = (waitTurn && state.knockerIndex === null && !me.eliminated) ? '🔒 Wait 1 Turn' : (state.knockConfirm ? '✊ Tap Again to Knock?' : '✊ Knock');
+        saveMatch();
       }
 
       function init() {
         loadPrefs(); loadSetRecord(); loadShop(); applyCosmetics();
         document.body.classList.toggle('shiny', state.shiny);
         updateSoundUI(); updateDifficultyUI(); updateSetRecordUI(); updateFullscreenUI(); renderHistory(); renderLog();
+        if (loadMatch()) {
+          el('setupModal').classList.remove('open');
+          renderLog();
+          render();
+          if (state.phase === 'cpu') {
+            setPrompt(state.players[state.currentTurn].name + "'s turn...");
+            schedule(runCpuTurn, 600);
+          } else if (state.phase === 'draw') {
+            setPrompt("TRAINER's turn! Draw from Deck or Discard.");
+          } else if (state.phase === 'discard') {
+            setPrompt('Tap 1 card to discard.');
+          } else if (state.phase === 'showdown') {
+            el('showdownModal').classList.add('open');
+          }
+        }
         el('enterGameBtn').addEventListener('click', () => { AudioFX.card(); el('homeSplash').classList.add('leaving'); setTimeout(() => { el('homeSplash').style.display = 'none'; }, 380); });
         el('switchHubBtn').addEventListener('click', () => { el('homeSplash').style.display = 'flex'; void el('homeSplash').offsetWidth; el('homeSplash').classList.remove('leaving'); });
         el('homeFsBtn').addEventListener('click', toggleFullscreen);
@@ -1364,6 +1462,7 @@
         el('playAgainBtn').addEventListener('click', initNewMatch);
         const toggleSound = () => { state.sound = !state.sound; updateSoundUI(); savePrefs(); };
         el('soundBtn').addEventListener('click', toggleSound); el('menuSoundBtn').addEventListener('click', toggleSound);
+        el('menuVibeBtn').addEventListener('click', () => { state.haptics = !state.haptics; updateSoundUI(); savePrefs(); if (state.haptics) haptic(20); });
         el('statsBtn').addEventListener('click', () => { renderHistory(); updateDifficultyUI(); el('statsModal').classList.add('open'); });
         el('menuRestartBtn').addEventListener('click', () => { el('statsModal').classList.remove('open'); initNewMatch(); });
         el('closeStatsBtn').addEventListener('click', () => el('statsModal').classList.remove('open'));
