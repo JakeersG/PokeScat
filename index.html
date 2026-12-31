@@ -504,9 +504,13 @@
     .rules-box { text-align: left; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 8px 10px; font-size: 10.5px; color: #cbd5e1; line-height: 1.45; margin: 6px 0 10px; }
 
     /* Expandable History / Placement Records */
-    .history-wrap { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 6px 0 10px; }
+    .history-wrap {
+      max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain; display: flex; flex-direction: column;
+      gap: 6px; text-align: left; margin: 6px 0 10px; padding-right: 2px;
+    }
     .history-item {
-      border-radius: 10px; font-size: 11px;
+      flex-shrink: 0; border-radius: 10px; font-size: 11px;
       border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
       overflow: hidden; transition: border-color 0.18s ease, background 0.18s ease;
     }
