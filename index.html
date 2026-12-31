@@ -5,471 +5,2057 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>PokéScat: Celadon Casino</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23090a0d' stroke='%23ef4444' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-size='38' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23090a0d'/%3E%3Ccircle cx='90' cy='90' r='74' fill='%23090a0d' stroke='%23ef4444' stroke-width='10'/%3E%3Ctext x='90' y='122' text-anchor='middle' font-family='Arial,sans-serif' font-size='102' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg-outer: #07080c; --felt-1: #262b35; --felt-2: #13161e; --felt-3: #090b0f;
-      --rail: #991b1b; --accent: #facc15; --text: #f8fafc;
+      --bg-outer: #07080c;
+      --felt-1: #262b35;
+      --felt-2: #13161e;
+      --felt-3: #090b0f;
+      --rail: #991b1b;
+      --accent: #facc15;
+      --text: #f8fafc;
+      --panel: rgba(12, 15, 22, 0.88);
     }
+    body.shiny { --felt-1: #0f5841; --felt-2: #073024; --felt-3: #031711; --rail: #b45309; }
+    /* Shop Playing Table Themes */
     body[data-table="emerald"] { --felt-1: #0f5841; --felt-2: #073024; --felt-3: #031711; --rail: #b45309; }
     body[data-table="violet"] { --felt-1: #3b1d5a; --felt-2: #1e0f30; --felt-3: #0c0614; --rail: #c084fc; }
     body[data-table="ocean"] { --felt-1: #0c4a6e; --felt-2: #082f49; --felt-3: #041522; --rail: #38bdf8; }
     body[data-table="gold"] { --felt-1: #45320e; --felt-2: #241906; --felt-3: #0e0a02; --rail: #facc15; }
+
+    /* Shop Card Face Finishes */
+    .card.finish-cream svg rect:first-child { fill: #fef9c3; stroke: #d4b96a; }
+    .card.finish-dark svg rect:first-child { fill: #0f172a; stroke: #38bdf8; }
+    .card.finish-holo {
+      position: relative;
+      overflow: hidden;
+    }
+    .card.finish-holo::after {
+      content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+      background: linear-gradient(
+        115deg,
+        transparent 15%,
+        rgba(244,114,182,0.45) 30%,
+        rgba(56,189,248,0.45) 45%,
+        rgba(250,204,21,0.45) 60%,
+        rgba(52,211,153,0.45) 75%,
+        transparent 90%
+      );
+      background-size: 220% 220%;
+      animation: holoShimmer 3.2s linear infinite;
+      animation-delay: var(--holo-delay, 0s);
+      mix-blend-mode: multiply;
+    }
+    @keyframes holoShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg-outer); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body {
+      position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+      overflow: hidden; background: var(--bg-outer); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    /* Home / Splash Screen */
+    .home-splash {
+      position: fixed; inset: 0; z-index: 120;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at 50% 34%, rgba(239, 68, 68, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 50% 68%, rgba(250, 204, 21, 0.14) 0%, transparent 52%),
+        radial-gradient(circle at center, #1b1116 0%, #090a0d 74%);
+      transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .home-splash::before {
+      content: "";
+      position: absolute; inset: -40px;
+      background-image:
+        linear-gradient(rgba(250, 204, 21, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(250, 204, 21, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 25%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.85) 25%, transparent 78%);
+      animation: splashGridDrift 18s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes splashGridDrift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(36px, 36px); }
+    }
+    .home-splash.leaving {
+      opacity: 0;
+      transform: scale(1.12);
+      pointer-events: none;
+    }
+    .home-splash-panel {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 30px 24px 24px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(22, 24, 33, 0.9), rgba(10, 12, 17, 0.95));
+      border: 1.5px solid rgba(250, 204, 21, 0.36);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.86),
+        0 0 42px rgba(239, 68, 68, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      max-width: 344px; width: 100%;
+    }
+    .home-splash-panel::after {
+      content: "";
+      position: absolute; inset: -1.5px; border-radius: 29px;
+      padding: 1.5px;
+      background: conic-gradient(from 0deg, transparent 0deg, #facc15 65deg, #ef4444 135deg, transparent 195deg, #fef08a 275deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: splashMarqueeSpin 7s linear infinite;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+    @keyframes splashMarqueeSpin {
+      to { transform: rotate(360deg); }
+    }
+    .home-r-btn {
+      position: relative; width: 152px; height: 152px; border-radius: 9999px;
+      border: 4px solid #ef4444;
+      background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.22), transparent 36%),
+        radial-gradient(circle at 50% 60%, #2a1419, #0c0d12 76%);
+      color: #ff4d4d; font-size: 86px; font-weight: 900; line-height: 1;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow:
+        0 10px 0 #5c1111,
+        0 0 48px rgba(239, 68, 68, 0.52),
+        0 0 22px rgba(250, 204, 21, 0.22),
+        inset 0 2px 18px rgba(255, 255, 255, 0.12);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      overflow: hidden;
+    }
+    .home-r-btn::before {
+      content: "";
+      position: absolute; top: -20%; left: -120%; width: 55%; height: 140%;
+      background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.34), transparent);
+      transform: skewX(-22deg);
+      animation: homeEmblemSweep 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes homeEmblemSweep {
+      0%, 68% { left: -120%; }
+      100% { left: 165%; }
+    }
+    .home-r-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow:
+        0 13px 0 #5c1111,
+        0 0 60px rgba(239, 68, 68, 0.68),
+        0 0 28px rgba(250, 204, 21, 0.35),
+        inset 0 2px 20px rgba(255, 255, 255, 0.18);
+    }
+    .home-r-btn:active {
+      transform: translateY(6px) scale(0.95);
+      box-shadow: 0 3px 0 #5c1111, 0 0 28px rgba(239, 68, 68, 0.45);
+    }
+    .home-r-ring {
+      position: absolute; inset: -14px; border-radius: 9999px;
+      border: 2px solid rgba(250, 204, 21, 0.55);
+      animation: homePulseRing 2.1s infinite ease-out;
+      pointer-events: none;
+    }
+    @keyframes homePulseRing {
+      0% { transform: scale(0.94); opacity: 0.9; border-color: rgba(239, 68, 68, 0.78); }
+      100% { transform: scale(1.38); opacity: 0; border-color: rgba(250, 204, 21, 0); }
+    }
+    .home-title {
+      margin-top: 22px; font-size: 15px; font-weight: 900;
+      letter-spacing: 0.24em; text-transform: uppercase;
+      background: linear-gradient(180deg, #fff9c4, #facc15 55%, #d97706);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.35));
+    }
+    .home-subtitle {
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 42%, #facc15 78%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter:
+        drop-shadow(0 2px 0 rgba(120, 53, 15, 0.9))
+        drop-shadow(0 0 14px rgba(250, 204, 21, 0.72))
+        drop-shadow(0 0 26px rgba(239, 68, 68, 0.38));
+    }
+    .home-enter-label {
+      margin-top: 16px; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.16em; text-transform: uppercase; color: #e2e8f0;
+    }
+    .home-fs-btn {
+      position: fixed;
+      top: max(18px, calc(env(safe-area-inset-top) + 10px));
+      left: max(16px, env(safe-area-inset-left));
+      z-index: 125;
+      width: 38px; height: 38px; padding: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+      color: #fef08a; font-size: 16px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease, filter 0.15s ease;
+    }
+    .home-fs-btn:hover { filter: brightness(1.1); border-color: rgba(250, 204, 21, 0.72); transform: translateY(-1px); }
+    .home-fs-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
+
+    /* =====================================================================
+       CORE TABLE, TOPBAR & OPPONENT LAYOUT
+       ===================================================================== */
+    .viewport {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, var(--felt-1) 0%, var(--felt-2) 56%, var(--felt-3) 100%);
+    }
+    .felt-texture {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.16; z-index: 0;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 8px 8px;
+    }
+    .table-rail {
+      position: absolute; left: -18%; right: -18%; top: 10%; bottom: 8%;
+      border-radius: 50% / 22%; border: 3px solid var(--rail);
+      box-shadow:
+        inset 0 0 0 2px rgba(250, 204, 21, 0.24),
+        inset 0 0 42px rgba(0, 0, 0, 0.62),
+        0 0 32px rgba(0, 0, 0, 0.78);
+      pointer-events: none; z-index: 0;
+    }
+    .edge-glow { position: absolute; inset: 0; pointer-events: none; z-index: 25; opacity: 0; transition: opacity 0.25s ease; }
+    .edge-glow.win { opacity: 1; box-shadow: inset 0 0 48px rgba(34, 197, 94, 0.52); }
+    .edge-glow.lose { opacity: 1; box-shadow: inset 0 0 54px rgba(239, 68, 68, 0.66); }
+    .edge-glow.bj { opacity: 1; box-shadow: inset 0 0 70px rgba(250, 204, 21, 0.9), inset 0 0 32px rgba(52, 211, 153, 0.58); }
+    .edge-glow.ambush { opacity: 1; box-shadow: inset 0 0 72px rgba(168, 85, 247, 0.85), inset 0 0 36px rgba(239, 68, 68, 0.9); }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      15% { transform: translate3d(-7px, 3px, 0) rotate(-0.7deg); }
+      30% { transform: translate3d(7px, -3px, 0) rotate(0.7deg); }
+      45% { transform: translate3d(-5px, -2px, 0) rotate(-0.4deg); }
+      60% { transform: translate3d(5px, 2px, 0) rotate(0.4deg); }
+    }
+    .shake-screen { animation: screenShake 0.48s both; }
+
+    .topbar {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(38px, calc(env(safe-area-inset-top) + 18px)) max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(14, 16, 24, 0.92), rgba(8, 9, 13, 0.86));
+      border-bottom: 1px solid rgba(250, 204, 21, 0.18);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; flex-direction: column; min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 6px; }
+    .brand-title {
+      font-size: 14px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+      background: linear-gradient(180deg, #fef08a, #facc15 60%, #d97706);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .rank-badge {
+      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047; font-size: 9px; font-weight: 800; text-transform: uppercase;
+    }
+    .brand-sub { font-size: 10px; font-weight: 700; color: #34d399; margin-top: 2px; }
+    .dealer-chip {
+      display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 9999px;
+      background: linear-gradient(180deg, #fde047, #ca8a04); color: #111;
+      font-size: 7.5px; font-weight: 900; margin-left: 3px;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+    }
+    .set-pill {
+      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7; font-size: 9.5px; font-weight: 900; white-space: nowrap;
+    }
+    .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      position: relative; overflow: hidden;
+      height: 30px; min-width: 30px; padding: 0 6px; border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04));
+      color: #f8fafc; font-size: 12px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: rgba(250, 204, 21, 0.55); }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.58); }
+    .icon-btn.hub {
+      border-color: rgba(239, 68, 68, 0.68);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.34), rgba(127, 29, 29, 0.48));
+      color: #fecaca;
+    }
+    .icon-btn.shop-ready {
+      border-color: #34d399;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.58), 0 0 12px rgba(52, 211, 153, 0.65);
+      animation: shopPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes shopPulse {
+      0%, 100% { box-shadow: 0 3px 0 rgba(0,0,0,0.58), 0 0 6px rgba(52,211,153,0.45); }
+      50% { box-shadow: 0 3px 0 rgba(0,0,0,0.58), 0 0 16px rgba(52,211,153,0.95); }
+    }
+    .rules-box {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 10px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin: 4px 0 8px;
+    }
+    .discard-fan-card.top-card.disc-anim {
+      animation: discardIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes discardIn {
+      0% { transform: perspective(400px) translate(28px, -34px) rotate(18deg) rotateY(26deg) scale(0.8); opacity: 0.3; }
+      100% { transform: perspective(400px) translate(6px, 0px) rotate(2deg) rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .shop-toast {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 56px));
+      right: 12px;
+      z-index: 130;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: 1.5px solid #fef08a;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      animation: toastPop 2.2s ease forwards;
+    }
+    @keyframes toastPop {
+      0% { transform: translateY(-10px) scale(0.85); opacity: 0; }
+      15% { transform: translateY(0) scale(1.05); opacity: 1; }
+      80% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-12px) scale(0.95); opacity: 0; }
+    }
+    .shop-back-preview {
+      width: 34px; height: 48px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+    .shop-back-preview svg { width: 100%; height: 100%; display: block; }
+    /* Opponents Grid & 1A Crimson Radar Pulse */
+    .table-body {
+      position: relative; z-index: 5; flex: 1 1 auto; min-height: 0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 6px 8px 4px; overflow: hidden; gap: 4px;
+    }
+    .opponents-grid {
+      position: relative; z-index: 6;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      flex-shrink: 0;
+    }
+    .opp-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(22, 26, 38, 0.92), rgba(10, 12, 18, 0.94));
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 13px; padding: 6px 4px 7px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .opp-card.active-turn {
+      border-color: var(--accent); transform: translateY(-2px);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.48);
+    }
+    .opp-card.eliminated { opacity: 0.42; filter: grayscale(1); }
+    .opp-header {
+      display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%;
+    }
+    .opp-avatar {
+      position: relative; width: 18px; height: 18px; border-radius: 9999px;
+      border: 1.5px solid #ef4444; background: #17181c; color: #ff5252;
+      font-weight: 900; font-size: 10px; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .opp-card.active-turn .opp-avatar {
+      border-color: #facc15; color: #fef08a;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+    }
+    .opp-card.active-turn .opp-avatar::after {
+      content: ""; position: absolute; inset: -3px; border-radius: 50%;
+      border: 2px solid #ef4444; pointer-events: none;
+      animation: oppRadar 1s ease-out infinite;
+    }
+    @keyframes oppRadar {
+      0% { transform: scale(0.9); opacity: 0.95; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .opp-pill {
+      padding: 1.5px 6px; border-radius: 999px; font-size: 7.5px; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.08); color: #cbd5e1;
+    }
+    .opp-pill.active { background: #facc15; color: #111; }
+    .opp-pill.knocked { background: #dc2626; color: #fff; }
+    .opp-bar {
+      position: absolute; bottom: 0; left: 0; height: 3px; width: 0%;
+      background: #facc15; transition: width 0.55s linear;
+    }
+    .opp-card.active-turn .opp-bar { width: 100%; }
+    /* Full-Card Knock Overlay */
+    .opp-card.just-knocked {
+      border-color: #ef4444;
+      animation: oppKnockShake 0.45s both;
+    }
+    @keyframes oppKnockShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px) rotate(-1.5deg); }
+      40% { transform: translate(4px, -2px) rotate(1.5deg); }
+      60% { transform: translate(-3px, 0); }
+      80% { transform: translate(3px, 0); }
+    }
+    .opp-knock-overlay {
+      position: absolute; inset: 0; z-index: 5;
+      background: radial-gradient(circle, rgba(239,68,68,0.92), rgba(127,29,29,0.96));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 11px; pointer-events: none;
+      animation: knockOverlayPop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .opp-knock-overlay .k-fist { font-size: 30px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6)); }
+    .opp-knock-overlay .k-txt {
+      font-size: 10px; font-weight: 900; letter-spacing: 0.1em; color: #fef08a;
+      text-transform: uppercase; margin-top: 2px;
+    }
+    @keyframes knockOverlayPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .opp-name { font-size: 9px; font-weight: 900; color: #fca5a5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lives-row { display: flex; align-items: center; gap: 2px; min-height: 12px; }
+    .mini-coin {
+      width: 10px; height: 10px; border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #eab308 65%, #a16207 100%);
+      border: 1px solid #fff; box-shadow: 0 0 5px rgba(250, 204, 21, 0.35);
+    }
+    .mini-coin.lost { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); box-shadow: none; }
+    .honor-badge {
+      display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 9999px;
+      font-size: 7.5px; font-weight: 900;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(239, 68, 68, 0.22));
+      border: 1px solid rgba(250, 204, 21, 0.75); color: #fef08a;
+    }
+    .honor-badge.lost { opacity: 0.35; filter: grayscale(1); border-color: rgba(255, 255, 255, 0.25); color: #94a3b8; }
+    .opp-cards-row { display: flex; align-items: center; justify-content: center; min-height: 24px; gap: 2px; }
+    .opp-mini-back { width: 14px; height: 21px; border-radius: 3px; background: linear-gradient(145deg, #991b1b, #18181b); border: 1px solid #facc15; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45); }
+    .opp-mini-face { padding: 1px 3px; border-radius: 3px; background: #fff; font-size: 8.5px; font-weight: 900; line-height: 1.2; }
+    .opp-score-tag { font-size: 8.5px; font-weight: 900; color: var(--accent); }
+
+    .felt-center { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 1; width: 90%; }
+    .felt-r { font-size: 108px; font-weight: 900; line-height: 0.9; color: rgba(185,28,28,0.24); }
+    .felt-rule-gold { font-size: 10px; font-weight: 900; letter-spacing: 0.14em; color: rgba(250,204,21,0.78); margin-top: 4px; }
+    .felt-rule-sub { font-size: 8px; font-weight: 800; letter-spacing: 0.1em; color: rgba(203,213,225,0.58); margin-top: 2px; }
+
+    .center-zone { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-height: 0; }
+    .piles-row { display: flex; align-items: center; justify-content: center; gap: 28px; }
+    .pile-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .pile-label { font-size: 8.5px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #cbd5e1; }
+    .deck-btn { padding: 0; border: 2px solid transparent; background: transparent; border-radius: 10px; cursor: pointer; }
+    .deck-btn.pile-ready { border-color: var(--accent); box-shadow: 0 0 22px rgba(250,204,21,0.75); animation: pilePulse 1.35s infinite ease-in-out; }
+    .deck-btn:disabled { cursor: default; opacity: 0.85; }
+    .discard-fan-btn { position: relative; width: 94px; height: 84px; border: none; background: transparent; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .discard-fan-btn:disabled { cursor: default; }
+    .discard-fan-card { position: absolute; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
+    .discard-fan-card.older-2 { transform: translate(-18px,6px) rotate(-14deg) scale(0.9); opacity: 0.65; z-index: 1; }
+    .discard-fan-card.older-1 { transform: translate(-9px,3px) rotate(-7deg) scale(0.95); opacity: 0.85; z-index: 2; }
+    .discard-fan-card.top-card { transform: translate(6px,0px) rotate(2deg) scale(1); opacity: 1; z-index: 3; border-radius: 8px; }
+    .discard-fan-card.top-card.pile-ready { box-shadow: 0 0 24px rgba(250,204,21,0.88); outline: 2px solid var(--accent); animation: pilePulse 1.35s infinite ease-in-out; }
+    @keyframes pilePulse { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+    .discard-empty { width: 56px; height: 80px; border-radius: 8px; border: 2px dashed rgba(250,204,21,0.32); background: rgba(0,0,0,0.42); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #64748b; }
+    .knock-pill { padding: 2px 10px; border-radius: 9999px; background: linear-gradient(180deg, #ef4444, #b91c1c); border: 1px solid #fde047; color: #fff; font-size: 9.5px; font-weight: 900; text-transform: uppercase; }
+    .knock-pill.last-turn { animation: lastTurnPulse 0.85s infinite alternate ease-in-out; }
+    @keyframes lastTurnPulse { from{transform:scale(1);} to{transform:scale(1.07);} }
+    .prompt-pill { padding: 4px 13px; border-radius: 9999px; background: rgba(9,10,14,0.9); border: 1px solid rgba(250,204,21,0.28); font-size: 10.5px; font-weight: 800; color: #f8fafc; text-align: center; max-width: 96%; }
+
+    .action-log-box { position: relative; z-index: 6; width: 100%; background: rgba(8,10,14,0.84); border: 1px solid rgba(255,255,255,0.14); border-radius: 11px; padding: 4px 8px; flex-shrink: 0; }
+    .action-log-head { display: flex; align-items: center; justify-content: space-between; font-size: 8.5px; font-weight: 900; text-transform: uppercase; color: #94a3b8; margin-bottom: 2px; }
+    .action-log-list { height: 58px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 3px; }
+    .log-entry { flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .log-entry.trainer { color: #fde047; }
+
+    /* Cards & Glow Animations */
+    .card-btn { padding: 0; border: none; background: transparent; cursor: pointer; }
+    .card-btn:disabled { cursor: default; }
+    .card-btn.hit-pop { animation: cardPop 0.34s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes cardPop {
+      0% { transform: translateY(-28px) scale(0.78) rotate(-7deg); opacity: 0.25; }
+      100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+    }
+    .card {
+      width: 56px; height: 80px; border-radius: 8px; background: #fff;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.25);
+      position: relative; flex-shrink: 0;
+    }
+    .card.selectable:active { transform: translateY(-8px) scale(1.06); }
+    .card.scat-glow { outline: 2.5px solid #34d399; animation: glowBob 0.72s infinite alternate ease-in-out; }
+    .card.trips-glow { outline: 2.5px solid #38bdf8; animation: glowBob 0.72s infinite alternate ease-in-out; }
+    .card.hot-glow { outline: 2.5px solid #facc15; animation: glowBob 0.85s infinite alternate ease-in-out; }
+    @keyframes glowBob {
+      from { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(250,204,21,0.65); }
+      to { transform: translateY(-8px); box-shadow: 0 12px 26px rgba(250,204,21,0.95); }
+    }
+
+    /* Player Zone */
+    .player-zone {
+      position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 5px 8px; border-radius: 15px;
+      background: linear-gradient(180deg, rgba(16,19,28,0.82), rgba(8,10,14,0.75));
+      border: 1.5px solid rgba(255,255,255,0.14); flex-shrink: 0;
+    }
+    .player-zone.active-turn { border-color: rgba(250,204,21,0.88); }
+    .player-zone.hot-hand { border-color: #facc15; box-shadow: 0 0 22px rgba(250,204,21,0.45); }
+    .player-zone.final-turn-alert { border-color: #ef4444; box-shadow: 0 0 22px rgba(239,68,68,0.7); }
+    .player-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .player-id { display: flex; align-items: center; gap: 5px; }
+    .trainer-avatar {
+      position: relative; width: 26px; height: 26px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 12px; flex-shrink: 0; overflow: hidden;
+    }
+    .av-preview {
+      position: relative; width: 42px; height: 42px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 20px; flex-shrink: 0; overflow: hidden; margin: 2px 0;
+    }
+    /* Animated Trainer Avatars (1=Default, 2, 4, 5, 9, 10) */
+    .av-1 {
+      background: radial-gradient(circle at 35% 30%, #27272a, #09090b);
+      border: 2px solid #facc15; color: #fef08a;
+      animation: avPulseGold 1.8s infinite alternate ease-in-out;
+    }
+    @keyframes avPulseGold {
+      from { box-shadow: 0 0 6px rgba(250,204,21,0.45); transform: scale(1); }
+      to { box-shadow: 0 0 16px rgba(250,204,21,0.95), inset 0 0 6px rgba(250,204,21,0.35); transform: scale(1.04); }
+    }
+    .av-2 {
+      background: #0f172a; border: 2px solid #fef08a;
+      box-shadow: 0 0 12px rgba(250,204,21,0.6);
+    }
+    .av-2 svg { width: 86%; height: 86%; animation: avSpinSlow 4s linear infinite; }
+    @keyframes avSpinSlow { to { transform: rotate(360deg); } }
+    .av-4 {
+      background: radial-gradient(circle at 50% 30%, #451a03, #0c0a09);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 0 12px rgba(251,191,36,0.65);
+    }
+    .av-4 span { display: inline-block; animation: avFloatBob 1.5s infinite ease-in-out; }
+    @keyframes avFloatBob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-2.5px) scale(1.06); } }
+    .av-5 {
+      background: radial-gradient(circle, #3b0764, #090a0d 75%);
+      border: 2px solid #ef4444; color: #ff5252;
+      animation: avRocketGlow 1.5s infinite alternate ease-in-out;
+    }
+    @keyframes avRocketGlow {
+      from { box-shadow: 0 0 6px rgba(239,68,68,0.65); text-shadow: 0 0 4px #ef4444; }
+      to { box-shadow: 0 0 16px rgba(168,85,247,0.9), 0 0 10px rgba(239,68,68,0.9); text-shadow: 0 0 8px #ff8080; }
+    }
+    .av-9 {
+      background: radial-gradient(circle at 35% 30%, #a855f7, #3b0764 70%);
+      border: 2px solid #f472b6; color: #fff;
+      box-shadow: 0 0 12px rgba(192,132,252,0.75);
+    }
+    .av-9::after {
+      content: ""; position: absolute; inset: 2px; border-radius: 50%;
+      border: 1.5px dashed rgba(254,240,138,0.75);
+      animation: avSpinSlow 3.5s linear infinite;
+    }
+    .av-10 {
+      background: radial-gradient(circle, #1e293b, #020617);
+      border: 2px solid #fde047;
+      box-shadow: 0 0 12px rgba(254,240,138,0.65);
+    }
+    .av-10 span { display: inline-block; animation: avTwinkleScale 1.2s infinite ease-in-out; }
+    @keyframes avTwinkleScale { 0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.85; } 50% { transform: scale(1.16) rotate(16deg); opacity: 1; } }
+    .player-name { font-size: 11px; font-weight: 900; }
+    .score-pill { padding: 2px 9px; border-radius: 9999px; background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.22); font-size: 11px; font-weight: 900; color: #fff; }
+    .score-pill.high { border-color: var(--accent); color: var(--accent); }
+    .score-pill.score-pop { animation: scorePop 0.36s ease; }
+    @keyframes scorePop { 0%{transform:scale(1);} 50%{transform:scale(1.32);} 100%{transform:scale(1);} }
+    .player-cards-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 84px; padding: 2px 0; }
+
+    /* Footer */
+    .footer {
+      position: relative; z-index: 12;
+      background: linear-gradient(180deg, rgba(14,16,24,0.96), rgba(7,8,12,0.98));
+      border-top: 1px solid rgba(250,204,21,0.18);
+      padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    }
+    .actions-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .act-btn {
+      min-height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22);
+      font-size: 12.5px; font-weight: 900; text-transform: uppercase; color: #fff; cursor: pointer;
+      background: linear-gradient(180deg, #334155, #1e293b);
+      box-shadow: 0 4px 0 #0f172a;
+    }
+    .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .act-btn.gold { background: linear-gradient(180deg, #fde047, #d97706); color: #111; border-color: #fef9c3; box-shadow: 0 4px 0 #78350f; }
+    .act-btn.danger { background: linear-gradient(180deg, #ff6b6b, #b91c1c); border-color: #fecaca; box-shadow: 0 4px 0 #7f1d1d; }
     .hidden { display: none !important; }
-    .home-splash { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 35%, rgba(239,68,68,0.24), #090a0d 72%); transition: opacity 0.35s ease; }
-    .home-splash.leaving { opacity: 0; pointer-events: none; }
-    .home-panel { width: 100%; max-width: 344px; padding: 26px 22px; border-radius: 26px; background: linear-gradient(180deg, rgba(22,24,33,0.95), rgba(10,12,17,0.98)); border: 1.5px solid rgba(250,204,21,0.4); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .home-r-btn { width: 128px; height: 128px; border-radius: 9999px; border: 4px solid #ef4444; background: #140c10; color: #ff4d4d; font-size: 72px; font-weight: 900; cursor: pointer; box-shadow: 0 0 36px rgba(239,68,68,0.45); }
-    .home-title { font-size: 22px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #fef08a; }
-    .mp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 4px; }
-    .btn { min-height: 42px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.2); font-size: 11.5px; font-weight: 900; text-transform: uppercase; cursor: pointer; color: #fff; background: #334155; }
-    .btn.gold { background: linear-gradient(180deg, #fde047, #d97706); color: #111; border-color: #fef9c3; }
-    .btn.red { background: linear-gradient(180deg, #ef4444, #991b1b); }
-    .btn.green { background: linear-gradient(180deg, #34d399, #059669); }
-    .viewport { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 42%, var(--felt-1) 0%, var(--felt-2) 56%, var(--felt-3) 100%); }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(10,12,18,0.92); border-bottom: 1px solid rgba(250,204,21,0.2); gap: 6px; }
-    .room-pill { padding: 2px 8px; border-radius: 999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.5); color: #fef08a; font-size: 10px; font-weight: 900; margin-left: 6px; }
-    .table-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; gap: 6px; }
-    .opponents-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .opponents-grid.mp-8 { grid-template-columns: repeat(4, 1fr); }
-    @media (max-width: 520px) { .opponents-grid.mp-8 { grid-template-columns: repeat(2, 1fr); } }
-    .opp-card { background: rgba(14,17,26,0.92); border: 1.5px solid rgba(255,255,255,0.14); border-radius: 11px; padding: 6px; text-align: center; font-size: 10px; }
-    .opp-card.active { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.45); }
-    .center-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .piles-row { display: flex; gap: 22px; align-items: center; }
-    .card { width: 58px; height: 82px; border-radius: 8px; background: #fff; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; border: 1px solid #cbd5e1; cursor: pointer; }
-    .card.back { background: linear-gradient(145deg, #991b1b, #18181b); color: #fef08a; border-color: #facc15; font-size: 24px; }
-    .card.finish-cream { background: #fef9c3; border-color: #d4b96a; }
-    .card.finish-dark { background: #0f172a; color: #f8fafc; border-color: #38bdf8; }
-    .player-zone { background: rgba(12,15,23,0.88); border: 1.5px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .player-zone.active { border-color: #facc15; }
-    .player-cards { display: flex; justify-content: center; gap: 8px; min-height: 86px; }
-    .footer { padding: 8px; background: rgba(8,10,14,0.96); display: grid; grid-template-columns: 1fr; gap: 8px; }
-    .footer.mp-active { grid-template-columns: 1fr 1fr; }
-    .log-box { height: 62px; overflow-y: auto; font-size: 11px; color: #cbd5e1; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 6px 8px; }
-    .modal { position: fixed; inset: 0; z-index: 140; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal.open { display: flex; }
-    .modal-card { width: 100%; max-width: 360px; background: #141720; border: 2px solid rgba(250,204,21,0.55); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
-    .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    /* FX Layer (Above Modals for Starfall) */
+    .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
+    .flash-white { position: fixed; inset: 0; background: #fff; pointer-events: none; animation: flashOut 0.4s ease-out forwards; }
+    @keyframes flashOut { 0%{opacity:0.75;} 100%{opacity:0;} }
+    .fall-star { position: absolute; top: -36px; filter: drop-shadow(0 0 10px #fef08a); animation: starFall linear forwards; }
+    @keyframes starFall { 0%{transform:translateY(0) rotate(0deg);opacity:0;} 12%{opacity:1;} 88%{opacity:1;} 100%{transform:translateY(112vh) rotate(320deg);opacity:0;} }
+    .star-burst { position: absolute; left: 50%; top: 44%; transform: translate(-50%,-50%) scale(0); animation: starFly 1.2s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @keyframes starFly { 0%{transform:translate(-50%,-50%) scale(0);opacity:0;} 20%{opacity:1;} 100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(180deg);opacity:0;} }
+    .emblem-center {
+      position: absolute; left: 50%; top: 44%; width: 118px; height: 118px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; border: 4px solid #fff;
+      animation: emblemPop 1.45s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+    @keyframes emblemPop { 0%{transform:translate(-50%,-50%) scale(0.15);opacity:0;} 25%{transform:translate(-50%,-50%) scale(1.12);opacity:1;} 75%{transform:translate(-50%,-50%) scale(1);opacity:1;} 100%{transform:translate(-50%,-50%) scale(1.35);opacity:0;} }
+    /* Poké Ball Opening + Golden Rays + Shiny Stars (Scat 31) */
+    .poke-rays {
+      position: absolute; left: 50%; top: 44%; width: 540px; height: 540px;
+      transform: translate(-50%, -50%) scale(0.15) rotate(0deg);
+      background: repeating-conic-gradient(from 0deg, rgba(254,240,138,0.58) 0deg 10deg, transparent 10deg 26deg);
+      border-radius: 50%;
+      mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 65%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 65%);
+      animation: pokeRaysSpin 1.35s ease-out forwards;
+    }
+    @keyframes pokeRaysSpin {
+      0% { transform: translate(-50%, -50%) scale(0.12) rotate(0deg); opacity: 0; }
+      22% { transform: translate(-50%, -50%) scale(1.08) rotate(22deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.45) rotate(82deg); opacity: 0; }
+    }
+    .poke-open-wrap {
+      position: absolute; left: 50%; top: 44%; width: 120px; height: 120px;
+      transform: translate(-50%, -50%);
+      animation: pokeWobbleAndFade 2.1s ease-in-out forwards;
+    }
+    @keyframes pokeWobbleAndFade {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      10% { transform: translate(-50%, -50%) scale(1.04) rotate(0deg); opacity: 1; }
+      15% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); }
+      20% { transform: translate(-50%, -50%) scale(1) rotate(12deg); }
+      25% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      82% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.12); opacity: 0; }
+    }
+    .poke-core {
+      position: absolute; left: 10%; right: 10%; top: 28%; bottom: 28%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fef08a 42%, #f59e0b 75%, transparent 100%);
+      box-shadow: 0 0 60px #fef08a, 0 0 95px #facc15;
+      opacity: 0;
+      transform: scale(0.2);
+      z-index: 2;
+      animation: pokeCoreBurst 1.15s ease-out 0.45s forwards;
+    }
+    @keyframes pokeCoreBurst {
+      0% { transform: scale(0.2); opacity: 0; }
+      25% { transform: scale(1.45); opacity: 1; }
+      100% { transform: scale(2.0); opacity: 0; }
+    }
+    .poke-half {
+      position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
+    }
+    .poke-half.top {
+      top: 0; z-index: 3;
+      animation: pokeTopSplit 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+    .poke-half.bottom {
+      bottom: 0; z-index: 1;
+      animation: pokeBottomSplit 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+    @keyframes pokeTopSplit {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-28px); }
+    }
+    @keyframes pokeBottomSplit {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(28px); }
+    }
+    .ring-wave {
+      position: absolute; left: 50%; top: 44%; width: 70px; height: 70px; border-radius: 50%;
+      border: 4px solid #facc15; box-shadow: 0 0 32px #fef08a;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: ringExpand 0.9s ease-out forwards;
+    }
+    @keyframes ringExpand {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(11); opacity: 0; }
+    }
+    .coin-pop { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); padding: 8px 18px; border-radius: 9999px; font-size: 16px; font-weight: 900; white-space: nowrap; animation: floatUp 1.4s ease-out forwards; }
+    .coin-pop.win { background: linear-gradient(180deg, #34d399, #059669); color: #fff; border: 2px solid #a7f3d0; }
+    .coin-pop.bj { background: linear-gradient(135deg, #fef08a, #f59e0b); color: #111; border: 2px solid #fff; font-size: 19px; }
+    .coin-pop.ambush { background: linear-gradient(135deg, #ef4444, #7e22ce); color: #fff; border: 2px solid #facc15; }
+    @keyframes floatUp { 0%{transform:translate(-50%,-20%) scale(0.8);opacity:0;} 20%{transform:translate(-50%,-55%) scale(1.08);opacity:1;} 100%{transform:translate(-50%,-145%) scale(1);opacity:0;} }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.82); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 356px; max-height: 90vh; overflow-y: auto; background: linear-gradient(180deg, #1a1d27, #11131a); border: 2px solid rgba(250,204,21,0.62); border-radius: 20px; padding: 16px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.85); }
+    .modal-card.danger { border-color: #ef4444; }
+    .modal-title { font-size: 19px; font-weight: 900; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 6px; text-transform: uppercase; }
+    .modal-sub { font-size: 11px; color: #cbd5e1; margin: 0 0 12px; line-height: 1.4; }
+    .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
     .diff-btn { padding: 10px 4px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 11px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
-    .diff-btn.active { border-color: #facc15; color: #fef08a; background: rgba(250,204,21,0.2); }
-    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: #0b0d13; color: #fff; font-size: 14px; font-weight: 700; }
-    .lobby-list { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; text-align: left; }
-    .lobby-row { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.06); font-size: 12px; font-weight: 800; }
+    .diff-btn.active-easy { border-color: #34d399; background: rgba(16,185,129,0.24); color: #6ee7b7; }
+    .diff-btn.active-normal { border-color: #facc15; background: rgba(250,204,21,0.22); color: #fde047; }
+    .diff-btn.active-boss { border-color: #ef4444; background: rgba(239,68,68,0.28); color: #fca5a5; }
+    .modal-btn { width: 100%; min-height: 44px; border-radius: 12px; border: none; font-size: 12.5px; font-weight: 900; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
+    .modal-btn.primary { background: linear-gradient(180deg, #34d399, #059669); color: #fff; }
+    .modal-btn.gold { background: linear-gradient(180deg, #fde047, #d97706); color: #111; }
+    .modal-btn.secondary { background: linear-gradient(180deg, #475569, #334155); color: #f8fafc; }
+    .modal-btn.danger { background: linear-gradient(180deg, #ff6b6b, #b91c1c); color: #fff; }
+    .showdown-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .sd-box { border-radius: 12px; padding: 8px 6px; border: 1.5px solid #475569; background: rgba(30,41,59,0.75); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sd-box.win { border-color: #34d399; background: rgba(16,185,129,0.2); }
+    .sd-box.lose { border-color: #ef4444; background: rgba(220,38,38,0.25); }
+    .sd-badge { padding: 2px 7px; border-radius: 9999px; font-size: 8.5px; font-weight: 900; text-transform: uppercase; }
+    .sd-badge.win { background: #10b981; color: #fff; }
+    .sd-badge.lose { background: #dc2626; color: #fff; }
+    .sd-badge.safe { background: #475569; color: #e2e8f0; }
+
+    /* Option A: Big-Card 2x2 Showcase (Syncs with Shop Card Finishes) */
+    .big2-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .big2-box {
+      border-radius: 14px; padding: 10px 6px 8px; text-align: center;
+      background: rgba(30,41,59,0.72); border: 1.5px solid rgba(255,255,255,0.14);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .big2-box.win { border-color: #34d399; background: linear-gradient(160deg, rgba(16,185,129,0.28), rgba(250,204,21,0.14)); }
+    .big2-box.lose { border-color: #ef4444; background: linear-gradient(160deg, rgba(220,38,38,0.3), rgba(127,29,29,0.45)); }
+    .big2-head { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 3px; font-size: 11px; font-weight: 900; color: #fff; }
+    .big2-score { font-size: 12px; color: #fde047; }
+    .big2-cards { display: flex; justify-content: center; gap: 4px; }
+    .big-card-mini {
+      width: 34px; height: 50px; border-radius: 6px; background: #fff; border: 1px solid #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; line-height: 1; position: relative; overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.45);
+    }
+    .big-card-mini .bc-rank { font-size: 13px; }
+    .big-card-mini .bc-suit { font-size: 12px; margin-top: 2px; }
+    /* Synced with Shop Card Finishes */
+    .big-card-mini.finish-cream { background: #fef9c3; border-color: #d4b96a; }
+    .big-card-mini.finish-dark { background: #0f172a; border-color: #38bdf8; }
+    .big-card-mini.finish-holo::after {
+      content: ""; position: absolute; inset: 0; border-radius: 5px; pointer-events: none;
+      background: linear-gradient(115deg, transparent 15%, rgba(244,114,182,0.45) 30%, rgba(56,189,248,0.45) 45%, rgba(250,204,21,0.45) 60%, rgba(52,211,153,0.45) 75%, transparent 90%);
+      background-size: 220% 220%;
+      animation: holoShimmer 3.2s linear infinite;
+      animation-delay: var(--holo-delay, 0s);
+      mix-blend-mode: multiply;
+    }
+    .shop-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      margin: 10px 0 12px; padding: 4px; border-radius: 12px;
+      background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .shop-tab {
+      padding: 7px 4px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: #94a3b8;
+      font-size: 9.5px; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 0.03em; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .shop-tab:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.05); }
+    .shop-tab.active {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(217, 119, 6, 0.2));
+      border-color: rgba(250, 204, 21, 0.65); color: #fef08a;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      max-height: 290px; overflow-y: auto; padding-right: 2px;
+      margin-bottom: 12px;
+    }
+    .shop-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 8px; border-radius: 13px;
+      background: rgba(30, 41, 59, 0.68);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .shop-item.equipped {
+      border-color: #34d399;
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.22), rgba(15, 23, 42, 0.85));
+    }
+    .shop-item-icon {
+      font-size: 26px; line-height: 1; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shop-item-name {
+      font-size: 10.5px; font-weight: 800; color: #f8fafc; text-align: center;
+    }
+    .shop-item-btn {
+      width: 100%; padding: 6px 8px; border-radius: 8px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      background: linear-gradient(180deg, #fde047, #d97706); color: #111;
+      font-size: 10px; font-weight: 900; text-transform: uppercase;
+      cursor: pointer; transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .shop-item-btn.equip {
+      background: linear-gradient(180deg, #475569, #334155);
+      border-color: rgba(255, 255, 255, 0.25); color: #f8fafc;
+    }
+    .shop-item-btn:active:not(:disabled) { transform: scale(0.96); }
+    .shop-item-btn.equipped { background: rgba(16,185,129,0.3); color: #6ee7b7; border: 1px solid #34d399; cursor: default; }
+    .shop-item-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .shop-coin-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 9999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.55); color: #fef08a; font-size: 11px; font-weight: 900; }
+    .section-lbl { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin: 6px 0 4px; text-align: left; }
+    .history-wrap { max-height: 170px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 6px 0 10px; padding-right: 2px; }
+    .history-item { flex-shrink: 0; border-radius: 10px; font-size: 11px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); overflow: hidden; }
+    .history-item.win { border-color: rgba(52,211,153,0.45); background: rgba(16,185,129,0.1); }
+    .history-item.lose { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); }
+    .history-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; cursor: pointer; gap: 6px; }
+    .history-details { display: none; padding: 6px 9px 8px; border-top: 1px solid rgba(255,255,255,0.09); background: rgba(0,0,0,0.28); font-size: 10px; color: #e2e8f0; }
+    .history-item.expanded .history-details { display: block; }
   </style>
-  <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-database-compat.js"></script>
 </head>
 <body>
-  <div id="homeSplash" class="home-splash">
-    <div class="home-panel">
-      <button type="button" id="enterSoloBtn" class="home-r-btn">R</button>
-      <div class="home-title">PokéScat</div>
-      <div style="font-size:11px;color:#cbd5e1;font-weight:700;">Tap R for Solo CPU • Or Online Rooms (Up to 8)</div>
-      <div class="mp-row">
-        <button type="button" id="openCreateBtn" class="btn gold">Create Room</button>
-        <button type="button" id="openJoinBtn" class="btn red">Join Online Room</button>
-      </div>
-      <button type="button" id="reconnectBannerBtn" class="btn green hidden">Reconnect Last Room</button>
+  <!-- Team Rocket "R" Home / Splash Screen -->
+  <div id="homeSplash" class="home-splash" role="dialog" aria-modal="true" aria-label="Celadon Casino Home Screen">
+    <button type="button" id="homeFsBtn" class="home-fs-btn" title="Fullscreen" aria-label="Toggle Fullscreen">⛶</button>
+    <div class="home-splash-panel">
+      <button type="button" id="enterGameBtn" class="home-r-btn" aria-label="Tap R to Enter PokéScat">
+        <span class="home-r-ring" aria-hidden="true"></span>
+        R
+      </button>
+      <div class="home-title">Celadon Casino</div>
+      <div class="home-subtitle">PokéScat</div>
+      <div class="home-enter-label">Tap R to Enter PokéScat</div>
     </div>
   </div>
 
-  <div class="viewport">
+  <!-- Main Game Viewport -->
+  <div id="gameRoot" class="viewport">
+    <div class="felt-texture"></div>
+    <div class="table-rail"></div>
+    <div id="ambientLayer" class="ambient-layer"></div>
+    <div id="edgeGlow" class="edge-glow"></div>
+
     <header class="topbar">
-      <div>
-        <strong style="color:#fef08a;font-size:13px;">POKÉSCAT</strong>
-        <span id="roomBadge" class="room-pill hidden">ROOM ----</span>
-        <span id="deckLabel" style="font-size:10px;color:#34d399;margin-left:6px;">Deck: 40</span>
+      <div class="brand">
+        <div class="brand-row">
+          <span class="brand-title">PokéScat</span>
+          <span id="diffBadge" class="rank-badge">NORMAL</span>
+        </div>
+        <span class="brand-sub"><span id="roundLabel">Game 1 • Rd 1</span> • <span id="deckLabel">Deck: 40</span></span>
       </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" id="shopOpenBtn" class="btn" style="min-height:30px;padding:0 10px;">🛍️ Shop</button>
-        <button type="button" id="homeBtn" class="btn red" style="min-height:30px;padding:0 10px;">R</button>
+      <div class="top-actions">
+        <span id="headerSetPill" class="set-pill">SET 1 • 0-0</span>
+        <button type="button" id="switchHubBtn" class="icon-btn hub" title="Home">R</button>
+        <button type="button" id="shopBtn" class="icon-btn" title="Celadon Shop">
+          <svg viewBox="0 0 24 28" width="18" height="20" aria-hidden="true">
+            <defs>
+              <filter id="shopNeonGlow" x="-35%" y="-35%" width="170%" height="170%">
+                <feGaussianBlur stdDeviation="0.9" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#shopNeonGlow)" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="4.3" r="3.1" fill="#090d16" stroke="#facc15" stroke-width="1.2" />
+              <path d="M9.1 4.3A2.9 2.9 0 0 1 14.9 4.3Z" fill="#ef4444" />
+              <line x1="8.9" y1="4.3" x2="15.1" y2="4.3" stroke="#090d16" stroke-width="1.1" />
+              <circle cx="12" cy="4.3" r="1.15" fill="#fef08a" stroke="#090d16" stroke-width="0.7" />
+              <g stroke="#38bdf8" stroke-width="1.45" fill="none">
+                <path d="M2.5 13.5L5 8.2h14l2.5 5.3" />
+                <path d="M2.5 13.5c0 1.4 1.3 2.4 3 2.4s3-1 3-2.4c0 1.4 1.6 2.4 3.5 2.4s3.5-1 3.5-2.4c0 1.4 1.3 2.4 3 2.4s3-1 3-2.4" />
+                <path d="M4.5 15.9v9.6h15v-9.6" />
+                <path d="M10 25.5v-4.8h4v4.8" stroke="#fef08a" />
+              </g>
+            </g>
+          </svg>
+        </button>
+        <button type="button" id="fsBtn" class="icon-btn" title="Fullscreen">⛶</button>
+        <button type="button" id="soundBtn" class="icon-btn" title="Sound">🔊</button>
+        <button type="button" id="statsBtn" class="icon-btn" title="Menu &amp; Record">📊</button>
       </div>
     </header>
 
     <main class="table-body">
+      <div class="felt-center">
+        <div class="felt-r">R</div>
+        <div class="felt-rule-gold">SCAT (31) PAYS ALL</div>
+        <div class="felt-rule-sub">NO FIRST-TURN KNOCK • 4 COINS + HONOR</div>
+      </div>
+
       <section id="opponentsGrid" class="opponents-grid"></section>
+
       <section class="center-zone">
-        <div id="promptPill" style="font-size:12px;font-weight:900;color:#fef08a;">Tap Start Game to begin!</div>
+        <div id="knockPill" class="knock-pill hidden">✊ Knocked!</div>
         <div class="piles-row">
-          <div id="deckPile" class="card back">R</div>
-          <div id="discardPile" class="card">—</div>
+          <div class="pile-wrap"><button type="button" id="deckBtn" class="deck-btn"></button><span class="pile-label">Draw Deck</span></div>
+          <div class="pile-wrap"><button type="button" id="discardBtn" class="discard-fan-btn"></button><span class="pile-label">Discard (Last 3)</span></div>
         </div>
+        <div id="promptPill" class="prompt-pill">Tap Start Game to begin!</div>
       </section>
-      <div id="logBox" class="log-box">Waiting for first move...</div>
+
+      <section class="action-log-box">
+        <div class="action-log-head"><span>Last Round Log</span><span id="logRoundTag">Game 1 • Rd 1</span></div>
+        <div id="actionLogList" class="action-log-list"><div class="log-entry">Waiting for first move...</div></div>
+      </section>
+
       <section id="playerZone" class="player-zone">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
-          <span id="myNameLabel">TRAINER</span>
-          <span id="myScoreLabel" style="color:#fef08a;">0</span>
+        <div class="player-bar">
+          <div class="player-id">
+            <div class="trainer-avatar">T</div>
+            <span class="player-name">TRAINER</span>
+            <span id="playerDealerChip" class="dealer-chip" style="display:none;">DEAL</span>
+            <div id="playerCoins" class="lives-row"></div>
+            <span id="playerHonor" class="honor-badge">🛡️ HONOR</span>
+          </div>
+          <div id="playerScore" class="score-pill">0</div>
         </div>
-        <div id="playerCards" class="player-cards"></div>
+        <div id="playerCardsRow" class="player-cards-row"></div>
       </section>
     </main>
 
-    <footer id="footerBar" class="footer">
-      <button type="button" id="knockBtn" class="btn gold" disabled>🔒 Wait 1 Turn</button>
-      <button type="button" id="startMatchBtn" class="btn green hidden">Deal Online Match</button>
+    <footer class="footer">
+      <div class="actions-row">
+        <button type="button" id="knockBtn" class="act-btn gold" disabled>🔒 Wait 1 Turn</button>
+        <button type="button" id="skipSetBtn" class="act-btn danger hidden">⏭ Skip to Next Set</button>
+      </div>
     </footer>
   </div>
 
-  <!-- Solo Setup Modal -->
-  <div id="setupModal" class="modal open">
+  <div id="fxLayer" class="fx-layer"></div>
+
+  <!-- Setup Modal -->
+  <div id="setupModal" class="modal-backdrop open">
     <div class="modal-card">
-      <div style="font-size:18px;font-weight:900;color:#fef08a;">New Set</div>
+      <div class="modal-title">New Set</div>
+      <p class="modal-sub">Select CPU Difficulty, then start your Scat (31) set.</p>
       <div class="diff-grid">
         <button type="button" class="diff-btn" data-diff="easy">Easy</button>
-        <button type="button" class="diff-btn active" data-diff="normal">Normal</button>
+        <button type="button" class="diff-btn" data-diff="normal">Normal</button>
         <button type="button" class="diff-btn" data-diff="boss">Boss</button>
       </div>
-      <button type="button" id="startSoloBtn" class="btn green">Start Game</button>
+      <button type="button" id="startGameBtn" class="modal-btn primary">Start Game</button>
     </div>
   </div>
 
-  <!-- Online Room Modal -->
-  <div id="roomModal" class="modal">
+  <!-- Showdown Modal -->
+  <div id="showdownModal" class="modal-backdrop">
     <div class="modal-card">
-      <div id="roomModalTitle" style="font-size:17px;font-weight:900;color:#fef08a;">Join Online Room</div>
-      <input id="trainerInput" type="text" maxlength="16" placeholder="Your Trainer Name" />
-      <input id="codeInput" type="text" maxlength="4" placeholder="4-Letter Code" style="text-transform:uppercase;" />
-      <div id="lobbySection" class="hidden">
-        <div style="font-size:11px;font-weight:900;color:#94a3b8;text-align:left;">PLAYERS (<span id="lobbyCount">0</span>/8)</div>
-        <div id="lobbyList" class="lobby-list"></div>
+      <div id="sdTitle" class="modal-title">Game Complete</div>
+      <p id="sdSub" class="modal-sub"></p>
+      <div id="sdGrid" class="big2-grid"></div>
+      <button type="button" id="sdSkipSetBtn" class="modal-btn danger hidden">⏭ Skip to Next Set</button>
+      <button type="button" id="nextRoundBtn" class="modal-btn gold">Next Game</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-backdrop">
+    <div id="gameOverCard" class="modal-card">
+      <div id="goTitle" class="modal-title">Victory!</div>
+      <p id="goSub" class="modal-sub"></p>
+      <div id="goGrid" class="big2-grid"></div>
+      <div class="section-lbl" style="text-align:center;">Next Set Difficulty</div>
+      <div class="diff-grid">
+        <button type="button" class="diff-btn" data-diff="easy">Easy</button>
+        <button type="button" class="diff-btn" data-diff="normal">Normal</button>
+        <button type="button" class="diff-btn" data-diff="boss">Boss</button>
       </div>
-      <button type="button" id="confirmRoomBtn" class="btn gold">Continue</button>
-      <button type="button" id="startFromLobbyBtn" class="btn green hidden">Start 8-Max Match</button>
-      <button type="button" id="closeRoomModalBtn" class="btn">Cancel</button>
+      <button type="button" id="playAgainBtn" class="modal-btn primary">Play Next Set</button>
     </div>
   </div>
 
-  <!-- Shop Modal -->
-  <div id="shopModal" class="modal">
+  <!-- Menu & Record Modal -->
+  <div id="statsModal" class="modal-backdrop">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;font-weight:900;color:#fef08a;">
+      <div class="modal-title">Menu &amp; Record</div>
+      <div class="section-lbl">CPU Difficulty</div>
+      <div class="diff-grid">
+        <button type="button" class="diff-btn" data-diff="easy">Easy</button>
+        <button type="button" class="diff-btn" data-diff="normal">Normal</button>
+        <button type="button" class="diff-btn" data-diff="boss">Boss</button>
+      </div>
+      <div class="section-lbl">Quick Rules</div>
+      <div class="rules-box">
+        • <strong>31 = Scat</strong> (pays all) • <strong>3-of-a-Kind = 30.5</strong><br/>
+        • Lowest score loses <strong>1 coin</strong> (knocking sole low = <strong>2</strong>)<br/>
+        • <strong>4 coins + Honor</strong> • Win a set = <strong>+1 Shop Coin</strong>
+      </div>
+      <div class="section-lbl" style="display:flex;justify-content:space-between;"><span>Total Set Record</span><span id="setRecordSummary" style="color:#fde047;">0W - 0L</span></div>
+      <div class="section-lbl" style="display:flex;justify-content:space-between;"><span>Last 10 Sets (Tap to view)</span><span id="recordSummary" style="color:#34d399;">0W - 0L</span></div>
+      <div id="historyList" class="history-wrap"></div>
+      <button type="button" id="menuSoundBtn" class="modal-btn secondary">Audio: ON</button>
+      <button type="button" id="menuVibeBtn" class="modal-btn secondary">Vibration: ON</button>
+      <button type="button" id="menuRestartBtn" class="modal-btn gold">Restart Set</button>
+      <button type="button" id="closeStatsBtn" class="modal-btn primary">Close</button>
+      <button type="button" id="clearHistoryBtn" class="modal-btn danger">Clear Record</button>
+    </div>
+  </div>
+
+  <!-- Celadon Coin Shop Modal -->
+  <div id="shopModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;">
         <span>🛍️ Celadon Shop</span>
-        <span id="shopCoinPill">🪙 0</span>
+        <span id="shopCoinsDisplay" class="shop-coin-pill">🪙 0</span>
       </div>
-      <select id="tableSelect">
-        <option value="velvet">Table: Celadon Velvet</option>
-        <option value="emerald">Table: Shiny Emerald</option>
-        <option value="violet">Table: Lavender Violet</option>
-        <option value="ocean">Table: Cerulean Ocean</option>
-        <option value="gold">Table: Indigo Gold</option>
-      </select>
-      <select id="finishSelect">
-        <option value="standard">Card Finish: Classic White</option>
-        <option value="cream">Card Finish: Vintage Cream</option>
-        <option value="dark">Card Finish: Obsidian Dark</option>
-      </select>
-      <button type="button" id="closeShopModalBtn" class="btn green">Save &amp; Equip</button>
+      <div class="shop-tabs" id="shopTabs">
+        <button type="button" class="shop-tab active" data-cat="backs">Card Backs</button>
+        <button type="button" class="shop-tab" data-cat="tables">Tables</button>
+        <button type="button" class="shop-tab" data-cat="finishes">Finishes</button>
+        <button type="button" class="shop-tab" data-cat="avatars">Avatars</button>
+      </div>
+      <div id="shopGrid" class="shop-grid"></div>
+      <button type="button" id="closeShopBtn" class="modal-btn primary">Done</button>
     </div>
   </div>
 
   <script>
     (() => {
       'use strict';
-      const $ = (id) => document.getElementById(id);
-      const SHOP_KEY = 'pokescat_celadon_shop_v1';
-      const LAST_ROOM_KEY = 'pokescat_last_room_v1';
-      const SUITS = [{ sym:'🔥', color:'#dc2626' }, { sym:'💧', color:'#2563eb' }, { sym:'🍃', color:'#16a34a' }, { sym:'⚡', color:'#d97706' }];
+      const el = (id) => document.getElementById(id);
+      const STORAGE_HISTORY = 'pokescat_celadon_history_v2';
+      const STORAGE_PREFS = 'pokescat_celadon_prefs_v2';
+      const STORAGE_SET_RECORD = 'pokescat_celadon_set_record_v1';
+      const STORAGE_MATCH = 'pokescat_celadon_match_v1';
+      const STORAGE_SHOP = 'pokescat_celadon_shop_v1';
+      const UNIFIED_BALANCE_KEY = 'celadon_unified_balance_v1';
+
+      const SUITS = [
+        { name:'Fire', sym:'🔥', color:'#dc2626', icon:'M12 2c1 4-2 6-2 9a4 4 0 008 0c0-2-1-4-2-5 1 2-1 3-2 3 0-3-1-5-2-7z' },
+        { name:'Water', sym:'💧', color:'#2563eb', icon:'M12 2.2C12 2.2 5 10.2 5 14.6a7 7 0 0014 0C19 10.2 12 2.2 12 2.2z' },
+        { name:'Grass', sym:'🍃', color:'#16a34a', icon:'M17 4C9 4 5 9 5 17c8 0 13-4 12-13zm-8 9l5-5' },
+        { name:'Electric', sym:'⚡', color:'#d97706', icon:'M13 2L4 14h6l-1 8 9-12h-6l1-8z' }
+      ];
       const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 
-      const shop = (() => {
-        try { return Object.assign({ coins:0, equipped:{ backs:'rocket', tables:'velvet', finishes:'standard', avatars:'av1' } }, JSON.parse(localStorage.getItem(SHOP_KEY) || 'null') || {}); }
-        catch (_) { return { coins:0, equipped:{ backs:'rocket', tables:'velvet', finishes:'standard', avatars:'av1' } }; }
-      })();
-
-      const firebaseConfig = {
-        apiKey: "AIzaSyDfh6EalEDm5H4ThkYuNLE-jGPlKzgBDb8",
-        authDomain: "pokescat-mp.firebaseapp.com",
-        databaseURL: "https://pokescat-mp-default-rtdb.firebaseio.com",
-        projectId: "pokescat-mp",
-        storageBucket: "pokescat-mp.firebasestorage.app",
-        messagingSenderId: "281311042741",
-        appId: "1:281311042741:web:1b30c1c38fa2103babb2fc"
+      const SHOP_CATALOG = {
+        backs: [
+          { id:'rocket', name:'Team Rocket R', icon:'🔴', price:0, c1:'#991b1b', c2:'#18181b', ring:'#facc15', txt:'R' },
+          { id:'great', name:'Great Ball', icon:'🔵', price:2, c1:'#2563eb', c2:'#0f172a', ring:'#ef4444', txt:'G' },
+          { id:'ultra', name:'Ultra Ball', icon:'🟡', price:4, c1:'#18181b', c2:'#09090b', ring:'#facc15', txt:'U' },
+          { id:'master', name:'Master Ball', icon:'🟣', price:6, c1:'#7e22ce', c2:'#1e1b4b', ring:'#f472b6', txt:'M' },
+          { id:'gold', name:'Shiny Gold', icon:'✨', price:10, c1:'#d97706', c2:'#451a03', ring:'#fef08a', txt:'★' }
+        ],
+        tables: [
+          { id:'velvet', name:'Celadon Velvet', icon:'⚫', price:0 },
+          { id:'emerald', name:'Shiny Emerald', icon:'🟢', price:2 },
+          { id:'violet', name:'Lavender Violet', icon:'🟣', price:3 },
+          { id:'ocean', name:'Cerulean Ocean', icon:'🔵', price:4 },
+          { id:'gold', name:'Indigo Gold', icon:'🟡', price:6 }
+        ],
+        finishes: [
+          { id:'standard', name:'Classic White', icon:'🃏', price:0 },
+          { id:'cream', name:'Vintage Cream', icon:'📜', price:2 },
+          { id:'dark', name:'Obsidian Dark', icon:'🌑', price:4 },
+          { id:'holo', name:'Holo Foil', icon:'🌈', price:6 }
+        ],
+        avatars: [
+          { id:'av1', cls:'av-1', name:'Gold Pulse T', html:'T', price:0 },
+          { id:'av2', cls:'av-2', name:'Shiny Poké Ball', html:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#09090b" stroke="#facc15" stroke-width="2"/><path d="M3 20 A17 17 0 0 1 37 20 Z" fill="#ef4444"/><path d="M3 20 A17 17 0 0 0 37 20 Z" fill="#f8fafc"/><rect x="2" y="18" width="36" height="4" fill="#09090b"/><circle cx="20" cy="20" r="5" fill="#09090b"/><circle cx="20" cy="20" r="3" fill="#fef08a"/></svg>', price:2 },
+          { id:'av4', cls:'av-4', name:'Champion Crown', html:'<span>👑</span>', price:3 },
+          { id:'av5', cls:'av-5', name:'Rocket Neon R', html:'R', price:4 },
+          { id:'av9', cls:'av-9', name:'Master Orbit', html:'<span>M</span>', price:5 },
+          { id:'av10', cls:'av-10', name:'Shiny Star', html:'<span>✨</span>', price:6 }
+        ]
       };
 
-      let db = null;
-      try {
-        if (window.firebase && firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_')) {
-          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-          db = app.database();
-        }
-      } catch (_) { db = null; }
-
-      const solo = {
-        difficulty: 'normal', players: [], deck: [], discard: [],
-        currentTurn: 0, phase: 'idle', knockerIndex: null, finalTurns: 0, logs: []
+      const shopState = {
+        coins: 0, activeCat: 'backs',
+        unlocked: {
+          backs: ['rocket'],
+          tables: ['velvet'],
+          finishes: ['standard'],
+          avatars: ['av1']
+        },
+        equipped: { backs:'rocket', tables:'velvet', finishes:'standard', avatars:'av1' }
       };
-      const mp = { mode:'solo', roomCode:null, playerId:null, isHost:false, roomRef:null, state:null, myHand:[], modalMode:'join' };
 
-      function saveShop() { try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {} }
-      function applyShopCosmetics() {
-        const tbl = shop.equipped.tables || 'velvet';
-        if (tbl === 'velvet') document.body.removeAttribute('data-table');
-        else document.body.setAttribute('data-table', tbl);
-        $('shopCoinPill').textContent = '🪙 ' + (shop.coins || 0);
-        $('tableSelect').value = tbl;
-        $('finishSelect').value = shop.equipped.finishes || 'standard';
-        if (mp.mode === 'online' && db && mp.roomCode && mp.playerId) {
-          db.ref(`rooms/${mp.roomCode}/players/${mp.playerId}`).update({ avatar: shop.equipped.avatars || 'av1' }).catch(() => {});
-        }
+      const state = {
+        players: [], deck: [], discard: [], currentTurn: 0, dealerIndex: 0,
+        gameNum: 1, turnRound: 1, turnsInRound: 0, phase: 'idle',
+        knockerIndex: null, knockFlashIdx: null, finalTurnsRemaining: 0, revealAll: false, busy: false,
+        knockConfirm: false, difficulty: 'normal', shiny: false, sound: true, haptics: true,
+        matchRecorded: false, roundLog: [], setRecord: { wins: 0, losses: 0 },
+        justDrawn: false, justDiscarded: false, lastShowdown: null
+      };
+
+      let timers = [];
+      let knockResetTimer = null;
+      let starfallTimer = null;
+      let restartConfirm = false;
+      let restartConfirmTimer = null;
+      let clearConfirm = false;
+      let clearConfirmTimer = null;
+      function clearKnockConfirm() {
+        state.knockConfirm = false;
+        if (knockResetTimer) { clearTimeout(knockResetTimer); knockResetTimer = null; }
       }
-
-      function createDeck() {
-        const deck = [];
-        for (let s = 0; s < 4; s++) for (const rank of RANKS) {
-          deck.push({ rank, suitIdx:s, value: rank === 'A' ? 11 : (['10','J','Q','K'].includes(rank) ? 10 : parseInt(rank, 10)) });
-        }
-        for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-        return deck;
-      }
-
-      function evalHand(cards) {
-        if (!cards || !cards.length) return { score:0, label:'0' };
-        if (cards.length === 3 && cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) return { score:30.5, label:`30.5 (3×${cards[0].rank})` };
-        const sums = [0,0,0,0];
-        for (const c of cards) sums[c.suitIdx] += c.value;
-        let best = 0, idx = 0;
-        for (let s = 0; s < 4; s++) if (sums[s] > best) { best = sums[s]; idx = s; }
-        return { score:best, label:`${best} ${SUITS[idx].sym}` };
-      }
-
-      function renderCardFace(card, idx) {
-        const fin = shop.equipped.finishes || 'standard';
-        const finCls = fin !== 'standard' ? `finish-${fin}` : '';
-        return `<div class="card ${finCls}" data-idx="${idx}" style="color:${SUITS[card.suitIdx].color};"><div style="font-size:18px;">${card.rank}</div><div style="font-size:18px;">${SUITS[card.suitIdx].sym}</div></div>`;
-      }
-
-      function logSolo(msg) { solo.logs.unshift(msg); if (solo.logs.length > 20) solo.logs.pop(); }
-
-      function startSoloMatch() {
-        mp.mode = 'solo';
-        $('roomBadge').classList.add('hidden');
-        $('footerBar').classList.remove('mp-active');
-        $('startMatchBtn').classList.add('hidden');
-        $('opponentsGrid').classList.remove('mp-8');
-        solo.players = [
-          { name:'TRAINER', isHuman:true, coins:4, hand:[], turns:0 },
-          { name:'JESSIE', isHuman:false, coins:4, hand:[], turns:0 },
-          { name:'JAMES', isHuman:false, coins:4, hand:[], turns:0 },
-          { name:'GIOVANNI', isHuman:false, coins:4, hand:[], turns:0 }
-        ];
-        solo.deck = createDeck();
-        solo.discard = [solo.deck.pop()];
-        for (let r = 0; r < 3; r++) for (const p of solo.players) p.hand.push(solo.deck.pop());
-        solo.currentTurn = 0;
-        solo.phase = 'draw';
-        solo.knockerIndex = null;
-        solo.finalTurns = 0;
-        solo.logs = ['Solo set started! Draw from Deck or Discard.'];
-        renderSolo();
-      }
-
-      function renderSolo() {
-        $('deckLabel').textContent = 'Deck: ' + solo.deck.length;
-        $('opponentsGrid').innerHTML = solo.players.slice(1).map((p, i) =>
-          `<div class="opp-card ${solo.currentTurn === i + 1 ? 'active' : ''}"><strong>${p.name}</strong><div>🪙 ${p.coins} • ${p.hand.length} cards</div></div>`
-        ).join('');
-        const top = solo.discard[solo.discard.length - 1];
-        $('discardPile').textContent = top ? `${top.rank}${SUITS[top.suitIdx].sym}` : '—';
-        $('discardPile').style.color = top ? SUITS[top.suitIdx].color : '#111';
-        const me = solo.players[0];
-        $('myNameLabel').textContent = me.name;
-        $('myScoreLabel').textContent = evalHand(me.hand).label;
-        $('playerCards').innerHTML = me.hand.map((c, i) => renderCardFace(c, i)).join('');
-        $('playerZone').classList.toggle('active', solo.currentTurn === 0);
-        const canKnock = solo.currentTurn === 0 && solo.phase === 'draw' && solo.knockerIndex === null && me.turns >= 1;
-        $('knockBtn').disabled = !canKnock;
-        $('knockBtn').textContent = me.turns < 1 ? '🔒 Wait 1 Turn' : '✊ Knock';
-        $('promptPill').textContent = solo.phase === 'discard' ? 'Tap 1 card in your hand to discard.' : (solo.currentTurn === 0 ? "TRAINER's turn! Draw or Knock." : `${solo.players[solo.currentTurn].name}'s turn...`);
-        $('logBox').innerHTML = solo.logs.map((l) => `<div>${l}</div>`).join('');
-      }
-
-      function advanceSoloTurn() {
-        if (solo.knockerIndex !== null) {
-          solo.finalTurns -= 1;
-          if (solo.finalTurns <= 0) {
-            const scores = solo.players.map((p) => `${p.name}: ${evalHand(p.hand).label}`).join(' | ');
-            logSolo('Showdown — ' + scores);
-            solo.phase = 'done';
-            renderSolo();
-            return;
-          }
-        }
-        solo.currentTurn = (solo.currentTurn + 1) % solo.players.length;
-        const p = solo.players[solo.currentTurn];
-        if (p.isHuman) { solo.phase = 'draw'; renderSolo(); return; }
-        solo.phase = 'cpu';
-        renderSolo();
-        setTimeout(() => {
-          const drawCard = solo.deck.pop() || solo.discard.pop();
-          if (drawCard) p.hand.push(drawCard);
-          let bestDrop = 0, bestScore = -1;
-          for (let i = 0; i < p.hand.length; i++) {
-            const sc = evalHand(p.hand.filter((_, j) => j !== i)).score;
-            if (sc > bestScore) { bestScore = sc; bestDrop = i; }
-          }
-          const [disc] = p.hand.splice(bestDrop, 1);
-          if (disc) solo.discard.push(disc);
-          p.turns += 1;
-          logSolo(`${p.name} drew & discarded ${disc ? disc.rank + SUITS[disc.suitIdx].sym : ''}.`);
-          if (solo.knockerIndex === null && p.turns >= 1 && evalHand(p.hand).score >= 27) {
-            solo.knockerIndex = solo.currentTurn;
-            solo.finalTurns = solo.players.length - 1;
-            logSolo(`✊ ${p.name} KNOCKED!`);
-          }
-          advanceSoloTurn();
-        }, 450);
-      }
-
-      function getPlayerId(code) {
-        const k = `pokescat_pid_${code}`;
-        let id = localStorage.getItem(k);
-        if (!id) { id = String(Date.now()) + Math.random().toString(36).slice(2); localStorage.setItem(k, id); }
+      function schedule(fn, ms) {
+        const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms);
+        timers.push(id);
         return id;
       }
-      function makeCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      function clearTimers() {
+        for (const id of timers) clearTimeout(id);
+        timers = [];
+      }
+      /* Haptics ONLY on key game events (never on normal draws or face cards) */
+      function haptic(pattern) {
+        if (!state.haptics) return;
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
       }
 
-      async function enterOnlineRoom(mode, codeInput, trainerName) {
-        if (!db) { alert('Firebase is not configured/reachable; Solo CPU still works.'); return; }
-        const name = (trainerName || 'TRAINER').trim().slice(0, 16) || 'TRAINER';
-        const code = mode === 'create' ? makeCode() : (codeInput || '').trim().toUpperCase();
-        if (code.length !== 4) { alert('Enter a 4-letter room code.'); return; }
-        const pid = getPlayerId(code);
-        const roomRef = db.ref(`rooms/${code}`);
-
-        if (mode === 'create') {
-          await roomRef.set({
-            meta: { hostId: pid, maxPlayers: 8, status: 'lobby' },
-            public: { turnOrder:[pid], turnIndex:0, knockerId:null, firstTurnDone:false, discard:[], deckCount:0, log:[`${name} created room ${code}.`] },
-            players: { [pid]: { name, connected:true, coins:4, turnsTaken:0 } }
+      function loadShop() {
+        try {
+          const d = JSON.parse(localStorage.getItem(STORAGE_SHOP) || 'null');
+          if (d) {
+            if (typeof d.coins === 'number' && d.coins >= 0) shopState.coins = d.coins;
+            if (d.unlocked) {
+              Object.keys(shopState.unlocked).forEach(k => {
+                if (Array.isArray(d.unlocked[k])) shopState.unlocked[k] = d.unlocked[k];
+              });
+            }
+            if (d.equipped) Object.assign(shopState.equipped, d.equipped);
+          }
+        } catch (_) {}
+      }
+      function saveShop() { try { localStorage.setItem(STORAGE_SHOP, JSON.stringify({ coins:shopState.coins, unlocked:shopState.unlocked, equipped:shopState.equipped })); } catch (_) {} }
+      function applyCosmetics() {
+        const tbl = shopState.equipped.tables;
+        if (tbl && tbl !== 'velvet') document.body.setAttribute('data-table', tbl);
+        else document.body.removeAttribute('data-table');
+        const avEl = document.querySelector('.trainer-avatar');
+        const avObj = SHOP_CATALOG.avatars.find(a => a.id === shopState.equipped.avatars) || SHOP_CATALOG.avatars[0];
+        if (avEl && avObj) {
+          avEl.className = 'trainer-avatar ' + avObj.cls;
+          avEl.innerHTML = avObj.html;
+        }
+        updateShopBadge();
+      }
+      function updateShopBadge() {
+        const btn = el('shopBtn');
+        if (!btn) return;
+        const canBuySomething = Object.keys(SHOP_CATALOG).some(cat =>
+          SHOP_CATALOG[cat].some(item =>
+            item.price > 0 &&
+            !(shopState.unlocked[cat] || []).includes(item.id) &&
+            shopState.coins >= item.price
+          )
+        );
+        btn.classList.toggle('shop-ready', canBuySomething);
+      }
+      function showShopToast(text) {
+        const t = document.createElement('div');
+        t.className = 'shop-toast';
+        t.textContent = text;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2250);
+      }
+      function renderShop() {
+        const coinsEl = el('shopCoinsDisplay');
+        if (coinsEl) coinsEl.textContent = '🪙 ' + shopState.coins;
+        document.querySelectorAll('.shop-tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.cat === shopState.activeCat);
+        });
+        const cat = shopState.activeCat || 'backs';
+        const items = SHOP_CATALOG[cat] || [];
+        const unlocked = shopState.unlocked[cat] || [];
+        const equipped = shopState.equipped[cat];
+        const grid = el('shopGrid');
+        if (!grid) return;
+        grid.innerHTML = items.map(item => {
+          const isUnlocked = unlocked.includes(item.id) || item.price === 0;
+          const isEquipped = equipped === item.id;
+          const canAfford = shopState.coins >= item.price;
+          let previewHTML = '<div class="shop-item-icon">' + item.icon + '</div>';
+          if (cat === 'avatars') {
+            previewHTML = '<div class="av-preview ' + item.cls + '">' + item.html + '</div>';
+          } else if (cat === 'backs') {
+            previewHTML = '<div class="shop-back-preview">' + makeCardBackSVG(item.id) + '</div>';
+          } else if (cat === 'finishes') {
+            const finCls = item.id !== 'standard' ? 'finish-' + item.id : '';
+            previewHTML = '<div class="big-card-mini ' + finCls + '" style="color:#dc2626;margin:2px 0;"><span class="bc-rank">A</span><span class="bc-suit">🔥</span></div>';
+          }
+          let btnHTML = '';
+          if (isEquipped) {
+            btnHTML = '<button type="button" class="shop-item-btn equipped" disabled>Equipped</button>';
+          } else if (isUnlocked) {
+            btnHTML = '<button type="button" class="shop-item-btn equip" data-action="equip" data-id="' + item.id + '">Equip</button>';
+          } else {
+            btnHTML = '<button type="button" class="shop-item-btn" data-action="buy" data-id="' + item.id + '" ' + (canAfford ? '' : 'disabled') + '>🪙 ' + item.price + '</button>';
+          }
+          return '<div class="shop-item ' + (isEquipped ? 'equipped' : '') + '">' +
+            previewHTML +
+            '<div class="shop-item-name">' + item.name + '</div>' +
+            btnHTML +
+          '</div>';
+        }).join('');
+        grid.querySelectorAll('button[data-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            const action = btn.dataset.action;
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            if (action === 'buy') {
+              if (shopState.coins < item.price) return;
+              shopState.coins -= item.price;
+              if (!shopState.unlocked[cat]) shopState.unlocked[cat] = [];
+              if (!shopState.unlocked[cat].includes(id)) shopState.unlocked[cat].push(id);
+              shopState.equipped[cat] = id;
+              AudioFX.improve();
+              showShopToast('Unlocked ' + item.name + '!');
+            } else if (action === 'equip') {
+              shopState.equipped[cat] = id;
+              AudioFX.card();
+            }
+            saveShop();
+            applyCosmetics();
+            renderShop();
+            render();
           });
+        });
+      }
+      function loadPrefs() { try { const d = JSON.parse(localStorage.getItem(STORAGE_PREFS) || 'null'); if (!d) return; if (['easy','normal','boss'].includes(d.difficulty)) state.difficulty = d.difficulty; if (typeof d.shiny === 'boolean') state.shiny = d.shiny; if (typeof d.sound === 'boolean') state.sound = d.sound; if (typeof d.haptics === 'boolean') state.haptics = d.haptics; } catch (_) {} }
+      function savePrefs() { try { localStorage.setItem(STORAGE_PREFS, JSON.stringify({ difficulty:state.difficulty, shiny:state.shiny, sound:state.sound, haptics:state.haptics })); } catch (_) {} }
+      function saveMatch() {
+        try {
+          if (state.phase === 'idle' || state.phase === 'gameover' || !state.players.length) {
+            localStorage.removeItem(STORAGE_MATCH);
+            return;
+          }
+          localStorage.setItem(STORAGE_MATCH, JSON.stringify({
+            players: state.players, deck: state.deck, discard: state.discard,
+            currentTurn: state.currentTurn, dealerIndex: state.dealerIndex,
+            gameNum: state.gameNum, turnRound: state.turnRound, turnsInRound: state.turnsInRound,
+            phase: state.phase, knockerIndex: state.knockerIndex,
+            finalTurnsRemaining: state.finalTurnsRemaining, revealAll: state.revealAll,
+            roundLog: state.roundLog, matchRecorded: state.matchRecorded,
+            lastShowdown: state.lastShowdown
+          }));
+        } catch (_) {}
+      }
+      function loadMatch() {
+        try {
+          const m = JSON.parse(localStorage.getItem(STORAGE_MATCH) || 'null');
+          if (!m || !Array.isArray(m.players) || m.players.length !== 4) return false;
+          Object.assign(state, {
+            players: m.players, deck: m.deck || [], discard: m.discard || [],
+            currentTurn: m.currentTurn || 0, dealerIndex: m.dealerIndex || 0,
+            gameNum: m.gameNum || 1, turnRound: m.turnRound || 1, turnsInRound: m.turnsInRound || 0,
+            phase: m.phase || 'draw', knockerIndex: m.knockerIndex ?? null,
+            finalTurnsRemaining: m.finalTurnsRemaining || 0, revealAll: !!m.revealAll,
+            roundLog: Array.isArray(m.roundLog) ? m.roundLog : [], matchRecorded: !!m.matchRecorded,
+            lastShowdown: m.lastShowdown || null,
+            busy: false, knockConfirm: false, justDrawn: false, justDiscarded: false
+          });
+          return true;
+        } catch (_) { return false; }
+      }
+      function loadHistory() { try { const l = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
+      function saveHistoryEntry(entry) { try { const l = loadHistory(); l.unshift(entry); localStorage.setItem(STORAGE_HISTORY, JSON.stringify(l.slice(0, 10))); } catch (_) {} }
+      function loadSetRecord() { try { const d = JSON.parse(localStorage.getItem(STORAGE_SET_RECORD) || 'null'); if (d && typeof d.wins === 'number' && typeof d.losses === 'number') state.setRecord = { wins:d.wins, losses:d.losses }; } catch (_) {} }
+      function saveSetRecord() { try { localStorage.setItem(STORAGE_SET_RECORD, JSON.stringify(state.setRecord)); } catch (_) {} }
+      function updateSetRecordUI() {
+        const { wins, losses } = state.setRecord;
+        if (el('headerSetPill')) el('headerSetPill').textContent = 'SET ' + (wins + losses + 1) + ' • ' + wins + '-' + losses;
+        if (el('setRecordSummary')) el('setRecordSummary').textContent = wins + 'W - ' + losses + 'L';
+      }
+
+      function addLog(text, type='') { state.roundLog.unshift({ text, type }); if (state.roundLog.length > 24) state.roundLog.pop(); renderLog(); }
+      function clearLog() { state.roundLog = []; renderLog(); }
+      function renderLog() {
+        if (el('logRoundTag')) el('logRoundTag').textContent = 'Game ' + state.gameNum + ' • Rd ' + state.turnRound;
+        const list = el('actionLogList'); if (!list) return;
+        list.innerHTML = state.roundLog.length ? state.roundLog.map(i => '<div class="log-entry ' + i.type + '">' + i.text + '</div>').join('') : '<div class="log-entry">Waiting for first move...</div>';
+      }
+
+      let audioCtx = null;
+      function playTone(freq, dur=0.08, type='sine', vol=0.07, delay=0) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime + delay, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + dur);
+        } catch (_) {}
+      }
+      const AudioFX = {
+        card: () => playTone(320,0.05,'sine',0.06),
+        improve: () => { playTone(620,0.06,'triangle',0.07); playTone(930,0.1,'triangle',0.08,0.05); },
+        knock: () => { playTone(150,0.09,'square',0.1); playTone(115,0.11,'square',0.1,0.12); },
+        win: () => { playTone(523,0.1,'triangle',0.08); playTone(659,0.14,'triangle',0.09,0.09); },
+        lose: () => playTone(190,0.18,'sawtooth',0.07),
+        megaScat: () => [523,659,784,1046,1318,1568].forEach((f, i) => playTone(f, i === 5 ? 0.36 : 0.09, 'triangle', 0.11, i * 0.065)),
+        ambush: () => { playTone(185,0.16,'sawtooth',0.1,0); playTone(147,0.2,'sawtooth',0.11,0.12); playTone(110,0.3,'square',0.1,0.24); }
+      };
+
+      const star4SVG = (fill) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z" fill="' + fill + '"/></svg>';
+      const squareSparkSVG = (fill) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="4" y="4" width="16" height="16" rx="2" fill="' + fill + '" transform="rotate(45 12 12)"/></svg>';
+      function flashEdge(cls) { const g = el('edgeGlow'); if (g) { g.className = 'edge-glow ' + cls; schedule(() => g.className = 'edge-glow', 850); } }
+      function shakeScreen() { const r = el('gameRoot'); if (r) { r.classList.remove('shake-screen'); void r.offsetWidth; r.classList.add('shake-screen'); } }
+      function triggerCoinPop(text, cls='win') { const p = document.createElement('div'); p.className = 'coin-pop ' + cls; p.textContent = text; el('fxLayer').appendChild(p); schedule(() => p.remove(), 1450); }
+      function stopStarfall() { if (starfallTimer) { clearInterval(starfallTimer); starfallTimer = null; } el('fxLayer').querySelectorAll('.fall-star').forEach(s => s.remove()); }
+      function startChampionStarfall() {
+        stopStarfall();
+        const fx = el('fxLayer');
+        const spawn = () => {
+          const fs = document.createElement('div');
+          fs.className = 'fall-star';
+          const sz = 12 + Math.random() * 16;
+          fs.style.width = sz + 'px'; fs.style.height = sz + 'px';
+          fs.style.left = (Math.random() * 96) + 'vw';
+          const col = Math.random() < 0.35 ? '#ffffff' : (Math.random() < 0.65 ? '#fef08a' : '#facc15');
+          fs.innerHTML = star4SVG(col);
+          const dur = 1.6 + Math.random() * 1.1;
+          fs.style.animationDuration = dur + 's';
+          fx.appendChild(fs);
+          setTimeout(() => fs.remove(), dur * 1000 + 100);
+        };
+        for (let i = 0; i < 16; i++) setTimeout(spawn, i * 65);
+        starfallTimer = setInterval(spawn, 150);
+      }
+      function triggerShinyScatFX() {
+        const fx = el('fxLayer');
+
+        // Stage 1: Poké Ball drops in, wobbles, then splits straight apart in the middle at ~0.42s
+        const ball = document.createElement('div');
+        ball.className = 'poke-open-wrap';
+        ball.innerHTML =
+          '<div class="poke-core"></div>' +
+          '<div class="poke-half top"><svg viewBox="0 0 100 100" width="120" height="120"><circle cx="50" cy="50" r="46" fill="#dc2626" stroke="#09090b" stroke-width="5"/><rect x="2" y="45" width="96" height="10" fill="#09090b"/><circle cx="50" cy="50" r="14" fill="#09090b"/><circle cx="50" cy="50" r="8" fill="#f8fafc"/></svg></div>' +
+          '<div class="poke-half bottom"><svg viewBox="0 0 100 100" width="120" height="120" style="transform:translateY(-60px)"><circle cx="50" cy="50" r="46" fill="#f8fafc" stroke="#09090b" stroke-width="5"/><rect x="2" y="45" width="96" height="10" fill="#09090b"/><circle cx="50" cy="50" r="14" fill="#09090b"/><circle cx="50" cy="50" r="8" fill="#f8fafc"/></svg></div>';
+        fx.appendChild(ball); schedule(() => ball.remove(), 2150);
+
+        // Stage 2: Flash, rays, ring, stars, and banner trigger AFTER the ball opens
+        schedule(() => {
+          const fl = document.createElement('div'); fl.className = 'flash-white'; fx.appendChild(fl); schedule(() => fl.remove(), 450);
+          const rays = document.createElement('div'); rays.className = 'poke-rays'; fx.appendChild(rays); schedule(() => rays.remove(), 1400);
+          const rw = document.createElement('div'); rw.className = 'ring-wave'; fx.appendChild(rw); schedule(() => rw.remove(), 950);
+
+          const colors = ['#fef08a', '#facc15', '#ffffff', '#fbbf24'];
+          for (let i = 0; i < 16; i++) {
+            const a = (Math.PI * 2 * i) / 16 - Math.PI / 2;
+            const s = document.createElement('div'); s.className = 'star-burst';
+            const sz = (i % 2 === 0 ? 28 : 18);
+            s.style.width = sz + 'px'; s.style.height = sz + 'px';
+            s.innerHTML = (i % 3 === 0 ? squareSparkSVG : star4SVG)(colors[i % colors.length]);
+            s.style.setProperty('--dx', Math.cos(a) * (135 + (i % 2) * 35) + 'px');
+            s.style.setProperty('--dy', Math.sin(a) * (135 + (i % 2) * 35) + 'px');
+            fx.appendChild(s); schedule(() => s.remove(), 1250);
+          }
+          triggerCoinPop('✨ SHINY SCAT 31! ✨', 'bj');
+        }, 480);
+      }
+
+      function makeCardBackSVG(overrideId) {
+        const id = overrideId || shopState.equipped.backs || 'rocket';
+        const ballCenter = (top, bottom, extra='') =>
+          '<g transform="translate(28,40)">' +
+            '<circle r="15" fill="#09090b" stroke="#111" stroke-width="1.5"/>' +
+            '<path d="M -14 0 A 14 14 0 0 1 14 0 Z" fill="' + top + '"/>' +
+            '<path d="M -14 0 A 14 14 0 0 0 14 0 Z" fill="' + bottom + '"/>' +
+            extra +
+            '<rect x="-14.5" y="-2" width="29" height="4" fill="#09090b"/>' +
+            '<circle r="5" fill="#09090b"/>' +
+            '<circle r="3" fill="#ffffff"/>' +
+          '</g>';
+        if (id === 'great') {
+          return '<svg viewBox="0 0 56 80" width="56" height="80"><rect width="56" height="80" rx="7" fill="#0f172a" stroke="#ef4444" stroke-width="2.5"/><rect x="6" y="6" width="44" height="68" rx="4" fill="#1e3a8a"/>' + ballCenter('#2563eb', '#f8fafc', '<path d="M -10 -7 L -4 -12 L -1 -9 L -7 -3 Z" fill="#ef4444"/><path d="M 10 -7 L 4 -12 L 1 -9 L 7 -3 Z" fill="#ef4444"/>') + '</svg>';
+        }
+        if (id === 'ultra') {
+          return '<svg viewBox="0 0 56 80" width="56" height="80"><rect width="56" height="80" rx="7" fill="#09090b" stroke="#facc15" stroke-width="2.5"/><rect x="6" y="6" width="44" height="68" rx="4" fill="#18181b"/>' + ballCenter('#1f2937', '#f8fafc', '<path d="M -10 -2 L -10 -10 L -6 -12 L -6 -2 Z" fill="#facc15"/><path d="M 10 -2 L 10 -10 L 6 -12 L 6 -2 Z" fill="#facc15"/>') + '</svg>';
+        }
+        if (id === 'master') {
+          return '<svg viewBox="0 0 56 80" width="56" height="80"><rect width="56" height="80" rx="7" fill="#1e1b4b" stroke="#f472b6" stroke-width="2.5"/><rect x="6" y="6" width="44" height="68" rx="4" fill="#3b0764"/>' + ballCenter('#7e22ce', '#f8fafc', '<circle cx="-7" cy="-7" r="3" fill="#ec4899"/><circle cx="7" cy="-7" r="3" fill="#ec4899"/><text x="0" y="-4" text-anchor="middle" fill="#fff" font-size="7" font-weight="900">M</text>') + '</svg>';
+        }
+        if (id === 'gold') {
+          return '<svg viewBox="0 0 56 80" width="56" height="80"><rect width="56" height="80" rx="7" fill="#451a03" stroke="#fef08a" stroke-width="2.5"/><rect x="6" y="6" width="44" height="68" rx="4" fill="#b45309"/>' + ballCenter('#facc15', '#fef9c3', '<circle cx="0" cy="0" r="14" fill="none" stroke="#fef08a" stroke-width="1.2"/>') + '</svg>';
+        }
+        return '<svg viewBox="0 0 56 80" width="56" height="80"><defs><linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#991b1b"/><stop offset="100%" stop-color="#18181b"/></linearGradient></defs><rect width="56" height="80" rx="7" fill="#18181b" stroke="#facc15" stroke-width="2.5"/><rect x="6" y="6" width="44" height="68" rx="4" fill="url(#rb)"/><circle cx="28" cy="40" r="14" fill="#09090b" stroke="#facc15" stroke-width="2"/><text x="28" y="45" text-anchor="middle" fill="#fef08a" font-size="16" font-weight="900">R</text></svg>';
+      }
+      function makeCardFaceSVG(card) {
+        const suit = SUITS[card.suitIdx];
+        return '<svg viewBox="0 0 56 80" width="56" height="80"><rect width="56" height="80" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/><text x="6" y="16" fill="' + suit.color + '" font-size="13" font-weight="900">' + card.rank + '</text><g transform="translate(16,28) scale(1)"><path d="' + suit.icon + '" fill="' + suit.color + '"/></g><text x="50" y="73" text-anchor="end" fill="' + suit.color + '" font-size="13" font-weight="900">' + card.rank + '</text></svg>';
+      }
+      function cardLabel(card) { if (!card) return ''; const s = SUITS[card.suitIdx]; return '[' + card.rank + (s ? s.sym : '') + ']'; }
+      function createDeck() {
+        const deck = [];
+        for (let s = 0; s < 4; s++) for (const rank of RANKS) deck.push({ rank, suitIdx:s, value: rank === 'A' ? 11 : (['10','J','Q','K'].includes(rank) ? 10 : parseInt(rank, 10)) });
+        for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+        return deck;
+      }
+      function evalHand(cards) {
+        if (!cards || !cards.length) return { score:0, suitIdx:0, label:'0' };
+        if (cards.length === 3 && cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) return { score:30.5, suitIdx:-1, label:'30.5 (3×' + cards[0].rank + ')' };
+        const sums = [0,0,0,0]; for (const c of cards) sums[c.suitIdx] += c.value;
+        let best = 0, bestIdx = 0; for (let s = 0; s < 4; s++) if (sums[s] > best) { best = sums[s]; bestIdx = s; }
+        return { score:best, suitIdx:bestIdx, label:best + ' ' + SUITS[bestIdx].sym };
+      }
+      function bestThreeCardInfo(cards) {
+        if (!cards || cards.length <= 3) return { ev:evalHand(cards), keepIndices:cards ? cards.map((_, i) => i) : [] };
+        let best = null, bestValSum = -1, bestRankSum = -1, bestIndices = [0,1,2];
+        for (let drop = 0; drop < cards.length; drop++) {
+          const idxs = []; const sub = [];
+          for (let j = 0; j < cards.length; j++) if (j !== drop) { idxs.push(j); sub.push(cards[j]); }
+          const ev = evalHand(sub);
+          const valSum = sub.reduce((a, c) => a + c.value, 0);
+          const rankSum = sub.reduce((a, c) => a + RANKS.indexOf(c.rank), 0);
+          if (!best || ev.score > best.score || (ev.score === best.score && (valSum > bestValSum || (valSum === bestValSum && rankSum > bestRankSum)))) {
+            best = ev; bestValSum = valSum; bestRankSum = rankSum; bestIndices = idxs;
+          }
+        }
+        return { ev:best, keepIndices:bestIndices };
+      }
+      function getAliveIndices() { return state.players.map((p, i) => p.eliminated ? -1 : i).filter(i => i !== -1); }
+      function getNextAlive(fromIdx) { for (let step = 1; step <= state.players.length; step++) { const idx = (fromIdx + step) % state.players.length; if (!state.players[idx].eliminated) return idx; } return fromIdx; }
+      function ensureDeck() {
+        if (state.deck.length > 0 || state.discard.length <= 1) return;
+        const top = state.discard.pop(); state.deck = state.discard.slice();
+        for (let i = state.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = state.deck[i]; state.deck[i] = state.deck[j]; state.deck[j] = t; }
+        state.discard = [top];
+        addLog('Deck reshuffled from Discard.');
+        showShopToast('🔄 Deck Reshuffled!');
+        AudioFX.card();
+      }
+      function setPrompt(msg) { if (el('promptPill')) el('promptPill').textContent = msg; }
+      function setDifficulty(diff) { state.difficulty = diff; savePrefs(); updateDifficultyUI(); }
+      function updateDifficultyUI() {
+        if (el('diffBadge')) el('diffBadge').textContent = state.difficulty.toUpperCase();
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.className = 'diff-btn';
+          if (b.dataset.diff === state.difficulty) b.classList.add('active-' + b.dataset.diff);
+        });
+      }
+      function updateSoundUI() {
+        if (el('soundBtn')) el('soundBtn').textContent = state.sound ? '🔊' : '🔇';
+        if (el('menuSoundBtn')) el('menuSoundBtn').textContent = 'Audio: ' + (state.sound ? 'ON' : 'OFF');
+        if (el('menuVibeBtn')) el('menuVibeBtn').textContent = 'Vibration: ' + (state.haptics ? 'ON' : 'OFF');
+      }
+      function updateFullscreenUI() {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (el('fsBtn')) el('fsBtn').textContent = isFs ? '✕' : '⛶';
+        if (el('homeFsBtn')) el('homeFsBtn').textContent = isFs ? '✕' : '⛶';
+      }
+      async function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) await root.requestFullscreen();
+            else if (root.webkitRequestFullscreen) await root.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+      }
+
+      function renderHistory() {
+        const list = loadHistory(), wins = list.filter(g => g.won).length;
+        if (el('recordSummary')) el('recordSummary').textContent = wins + 'W - ' + (list.length - wins) + 'L (' + list.length + '/10)';
+        const elList = el('historyList'); if (!elList) return;
+        elList.innerHTML = !list.length ? '<div style="text-align:center;color:#64748b;font-size:11px;padding:8px;">No sets recorded yet.</div>' : list.map((g, idx) => {
+          const rows = Array.isArray(g.standings) ? g.standings.map(s => '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span><strong>' + s.place + '</strong> ' + s.name + '</span><span>🪙 ' + s.coins + ' ' + (s.ko ? '💔' : '🛡️') + '</span></div>').join('') : '';
+          return '<div class="history-item ' + (g.won ? 'win' : 'lose') + '" data-hidx="' + idx + '"><div class="history-head"><div><div style="font-weight:900;color:' + (g.won ? '#6ee7b7' : '#fca5a5') + ';">' + (g.won ? '🏆 WIN' : '💀 LOSS') + ' • ' + g.winner + '</div><div style="font-size:9px;color:#94a3b8;">' + g.date + ' • ' + g.rounds + ' Games</div></div><span class="rank-badge">' + g.difficulty + '</span></div>' + (rows ? '<div class="history-details">' + rows + '</div>' : '') + '</div>';
+        }).join('');
+        elList.querySelectorAll('.history-head').forEach(h => h.addEventListener('click', () => h.parentElement.classList.toggle('expanded')));
+      }
+
+      function initNewMatch() {
+        clearTimers(); stopStarfall(); state.matchRecorded = false;
+        state.players = [
+          { name:'TRAINER', avatar:shopState.equipped.avatars || 'T', isHuman:true, coins:4, honor:true, eliminated:false, koGame:null, hand:[], turnsTaken:0 },
+          { name:'JESSIE', avatar:'R', isHuman:false, coins:4, honor:true, eliminated:false, koGame:null, hand:[], turnsTaken:0 },
+          { name:'JAMES', avatar:'R', isHuman:false, coins:4, honor:true, eliminated:false, koGame:null, hand:[], turnsTaken:0 },
+          { name:'GIOVANNI', avatar:'R', isHuman:false, coins:4, honor:true, eliminated:false, koGame:null, hand:[], turnsTaken:0 }
+        ];
+        state.gameNum = 1; state.turnRound = 1; state.turnsInRound = 0;
+        state.dealerIndex = Math.floor(Math.random() * state.players.length);
+        startRound();
+      }
+      function startRound() {
+        clearTimers(); stopStarfall(); clearKnockConfirm();
+        el('showdownModal').classList.remove('open'); el('gameOverModal').classList.remove('open');
+        state.deck = createDeck(); state.discard = []; clearLog(); state.turnRound = 1; state.turnsInRound = 0;
+        state.knockerIndex = null; state.knockFlashIdx = null; state.finalTurnsRemaining = 0; state.revealAll = false; state.busy = false;
+        state.justDrawn = false; state.justDiscarded = false; state.lastShowdown = null;
+        state.players.forEach(p => { p.hand = []; p.turnsTaken = 0; });
+        const alive = getAliveIndices(); if (alive.length <= 1) { finishMatch(alive[0]); return; }
+        for (let r = 0; r < 3; r++) for (const idx of alive) state.players[idx].hand.push(state.deck.pop());
+        const firstDisc = state.deck.pop(); state.discard.push(firstDisc);
+        state.currentTurn = getNextAlive(state.dealerIndex);
+        addLog('Game ' + state.gameNum + ' dealt by ' + state.players[state.dealerIndex].name + '. Up: ' + cardLabel(firstDisc));
+        AudioFX.card();
+        for (const idx of alive) if (evalHand(state.players[idx].hand).score === 31) { handleScatBlitz(idx); return; }
+        if (state.players[state.currentTurn].isHuman) { state.phase = 'draw'; setPrompt("TRAINER's turn! Draw from Deck or Discard."); render(); }
+        else { state.phase = 'cpu'; setPrompt(state.players[state.currentTurn].name + "'s turn..."); render(); schedule(runCpuTurn, 620); }
+      }
+      function handleScatBlitz(winnerIdx) {
+        const w = state.players[winnerIdx]; state.revealAll = true; state.phase = 'showdown'; state.busy = true;
+        addLog('⚡ ' + w.name + ' hit 31 SCAT!', 'scat'); render();
+        if (w.isHuman) { AudioFX.megaScat(); haptic([50, 30, 50, 30, 100]); flashEdge('bj'); triggerShinyScatFX(); }
+        else { AudioFX.ambush(); haptic([60, 30, 60]); flashEdge('ambush'); shakeScreen(); triggerCoinPop('TEAM ROCKET SCAT! (' + w.name + ')', 'ambush'); }
+        schedule(() => {
+          const results = [];
+          state.players.forEach((p, i) => {
+            if (p.eliminated) return; const ev = evalHand(p.hand);
+            if (i === winnerIdx) results.push({ p, ev, badge:'⚡ 31 SCAT!', badgeCls:'win', cardCls:'win' });
+            else { const pen = applyPenalty(p, 1); results.push({ p, ev, badge:pen.badge, badgeCls:'lose', cardCls:'lose' }); }
+          });
+          showShowdown('⚡ ' + w.name + ' HIT 31!', 'Everyone else loses 1 life!', results);
+        }, w.isHuman ? 2150 : 1200);
+      }
+      function onHumanDraw(source) {
+        if (state.busy || state.phase !== 'draw' || state.currentTurn !== 0) return;
+        clearKnockConfirm();
+        const me = state.players[0]; if (!me || me.eliminated) return;
+        let card = source === 'deck' ? (ensureDeck(), state.deck.pop()) : state.discard.pop();
+        if (!card) return;
+        addLog('TRAINER ' + (source === 'deck' ? 'drew ' : 'took ') + cardLabel(card) + '.', 'trainer');
+        const prev = bestThreeCardInfo(me.hand).ev.score;
+        me.hand.push(card);
+        state.justDrawn = true;
+        const next = bestThreeCardInfo(me.hand).ev.score;
+        if (next > prev) {
+          AudioFX.improve(); haptic(20); triggerCoinPop('+' + (next - prev) + ' PTS!', 'win');
+          const sp = el('playerScore'); if (sp) { sp.classList.remove('score-pop'); void sp.offsetWidth; sp.classList.add('score-pop'); }
+        } else AudioFX.card();
+        state.phase = 'discard';
+        setPrompt('TRAINER drew ' + cardLabel(card) + '. Tap 1 card to discard.');
+        render(); state.justDrawn = false;
+      }
+      function onHumanDiscard(idx) {
+        if (state.busy || state.phase !== 'discard' || state.currentTurn !== 0) return;
+        const me = state.players[0];
+        if (!me || me.hand.length !== 4 || idx < 0 || idx >= me.hand.length) return;
+        const [disc] = me.hand.splice(idx, 1);
+        state.discard.push(disc); state.justDiscarded = true; me.turnsTaken += 1;
+        AudioFX.card(); addLog('TRAINER discarded ' + cardLabel(disc) + '.', 'trainer');
+        if (evalHand(me.hand).score === 31) { handleScatBlitz(0); return; }
+        advanceTurn(false); state.justDiscarded = false;
+      }
+      function onHumanKnock() {
+        if (state.busy || state.phase !== 'draw' || state.currentTurn !== 0 || state.knockerIndex !== null || state.players[0].turnsTaken < 1) return;
+        if (!state.knockConfirm) {
+          state.knockConfirm = true; AudioFX.card();
+          setPrompt('Tap Knock again to confirm (or Draw to cancel).');
+          knockResetTimer = setTimeout(() => { clearKnockConfirm(); render(); }, 3500);
+          render(); return;
+        }
+        clearKnockConfirm(); triggerKnock(0);
+      }
+      function triggerKnock(idx) {
+        clearKnockConfirm(); state.knockerIndex = idx; state.knockFlashIdx = idx; state.finalTurnsRemaining = getAliveIndices().length - 1; state.busy = true;
+        AudioFX.knock(); haptic([35, 30, 50]); shakeScreen(); flashEdge('lose');
+        addLog('✊ ' + state.players[idx].name + ' KNOCKED!', 'knock'); render();
+        schedule(() => { state.knockFlashIdx = null; state.busy = false; advanceTurn(true); }, 1500);
+      }
+      function advanceTurn(justKnocked) {
+        state.turnsInRound += 1;
+        if (state.turnsInRound >= getAliveIndices().length) { state.turnsInRound = 0; state.turnRound += 1; }
+        if (!justKnocked && state.knockerIndex !== null) {
+          state.finalTurnsRemaining -= 1;
+          if (state.finalTurnsRemaining <= 0) { state.revealAll = true; state.phase = 'showdown'; state.busy = true; render(); schedule(resolveKnockShowdown, 420); return; }
+        }
+        state.currentTurn = getNextAlive(state.currentTurn);
+        const next = state.players[state.currentTurn];
+        if (next.isHuman) {
+          state.phase = 'draw';
+          if (state.knockerIndex !== null && state.knockerIndex !== 0) haptic([40, 25, 40]);
+          setPrompt(state.knockerIndex !== null ? "TRAINER's FINAL TURN! Draw & discard!" : "TRAINER's turn! Draw or Knock.");
+          render();
+        } else { state.phase = 'cpu'; setPrompt(next.name + ' is thinking...'); render(); schedule(runCpuTurn, 580); }
+      }
+      function findBestDiscard(hand) { let best = -1, idx = 0; for (let i = 0; i < hand.length; i++) { const sc = evalHand(hand.filter((_, j) => j !== i)).score; if (sc > best) { best = sc; idx = i; } } return { best, idx }; }
+      function runCpuTurn() {
+        if (state.phase !== 'cpu') return;
+        const idx = state.currentTurn, cpu = state.players[idx]; if (!cpu || cpu.eliminated) { advanceTurn(false); return; }
+        const ev = evalHand(cpu.hand), d = state.difficulty;
+        const isFinalTurn = state.knockerIndex !== null;
+
+        // 1. Knock decision (distinct thresholds per difficulty + late-round pressure on Boss)
+        if (!isFinalTurn && cpu.turnsTaken >= 1) {
+          const someoneLow = getAliveIndices().some(i => i !== idx && state.players[i].coins <= 1);
+          const shouldKnock =
+            (d === 'easy' && ev.score >= 22 && Math.random() < 0.28) ||
+            (d === 'normal' && (ev.score >= 28 || (ev.score >= 26 && Math.random() < 0.5))) ||
+            (d === 'boss' && (
+              ev.score >= 29 ||
+              (ev.score >= 27 && Math.random() < 0.7) ||
+              (ev.score >= 25 && (state.turnRound >= 3 || someoneLow))
+            ));
+          if (shouldKnock) { triggerKnock(idx); return; }
+        }
+
+        // 2. Draw decision (Easy occasionally skips good discards; Boss also grabs 30.5 Trips setups & blocks high cards)
+        const top = state.discard[state.discard.length - 1];
+        let takeDiscard = false;
+        if (top) {
+          const test = findBestDiscard(cpu.hand.concat([top])).best;
+          if (isFinalTurn) {
+            takeDiscard = test > ev.score;
+          } else if (d === 'easy') {
+            takeDiscard = test > ev.score ? Math.random() < 0.6 : Math.random() < 0.12;
+          } else if (d === 'normal') {
+            takeDiscard = test > ev.score;
+          } else {
+            takeDiscard = test > ev.score || test >= 30.5;
+          }
+        }
+
+        const drawn = takeDiscard ? state.discard.pop() : (ensureDeck(), state.deck.pop());
+        if (drawn) cpu.hand.push(drawn);
+        AudioFX.card();
+        render();
+
+        // 3. Discard decision (Easy occasionally discards suboptimally; Boss never throws away its best 3-card value)
+        schedule(() => {
+          let discIdx = findBestDiscard(cpu.hand).idx;
+          if (d === 'easy' && !isFinalTurn && Math.random() < 0.25) {
+            discIdx = Math.floor(Math.random() * cpu.hand.length);
+          }
+          const [disc] = cpu.hand.splice(discIdx, 1);
+          state.discard.push(disc);
+          state.justDiscarded = true;
+          cpu.turnsTaken += 1;
+          if (takeDiscard && drawn) {
+            addLog(cpu.name + ' took ' + cardLabel(drawn) + ' from Discard, discarded ' + cardLabel(disc));
+          } else {
+            addLog(cpu.name + ' drew from Deck, discarded ' + cardLabel(disc));
+          }
+          if (evalHand(cpu.hand).score === 31) { handleScatBlitz(idx); return; }
+          render();
+          state.justDiscarded = false;
+          schedule(() => advanceTurn(false), 420);
+        }, 460);
+      }
+      function applyPenalty(player, amount) {
+        let ko = false;
+        for (let i = 0; i < amount; i++) {
+          if (player.eliminated) break;
+          if (player.coins > 0) player.coins -= 1;
+          else if (player.honor) { player.honor = false; player.eliminated = true; player.koGame = state.gameNum; ko = true; }
+        }
+        return ko ? { badge:'☠️ KNOCKED OUT', ko:true } : { badge: amount === 2 ? '-2 COINS' : '-1 COIN', ko:false };
+      }
+      function resolveKnockShowdown() {
+        const scored = getAliveIndices().map(idx => ({ idx, p:state.players[idx], ev:evalHand(state.players[idx].hand) }));
+        const minScore = Math.min(...scored.map(s => s.ev.score)), maxScore = Math.max(...scored.map(s => s.ev.score));
+        const losers = scored.filter(s => s.ev.score === minScore), soleKnocker = losers.length === 1 && losers[0].idx === state.knockerIndex;
+        const results = scored.map(s => {
+          if (losers.some(l => l.idx === s.idx)) { const pen = applyPenalty(s.p, soleKnocker ? 2 : 1); return { p:s.p, ev:s.ev, badge:pen.badge, badgeCls:'lose', cardCls:'lose' }; }
+          if (s.ev.score === maxScore) return { p:s.p, ev:s.ev, badge:'Top Hand', badgeCls:'win', cardCls:'win' };
+          return { p:s.p, ev:s.ev, badge:'Safe', badgeCls:'safe', cardCls:'' };
+        });
+        showShowdown('Game Complete', soleKnocker ? state.players[state.knockerIndex].name + ' knocked sole lowest — DOUBLE penalty!' : 'Lowest score (' + minScore + ') loses 1 coin', results);
+      }
+      function buildShowdownHTML(results) {
+        const fin = shopState.equipped.finishes || 'standard';
+        const finCls = fin !== 'standard' ? 'finish-' + fin : '';
+        return results.map(r => {
+          const cardsHTML = r.p.hand.map(c =>
+            '<div class="big-card-mini ' + finCls + '" style="color:' + SUITS[c.suitIdx].color + ';">' +
+              '<span class="bc-rank">' + c.rank + '</span>' +
+              '<span class="bc-suit">' + SUITS[c.suitIdx].sym + '</span>' +
+            '</div>'
+          ).join('');
+          return '<div class="big2-box ' + r.cardCls + '">' +
+            '<div class="big2-head"><span>' + r.p.name + '</span><span class="big2-score">' + r.ev.label + '</span></div>' +
+            '<div class="big2-cards">' + cardsHTML + '</div>' +
+            '<span class="sd-badge ' + r.badgeCls + '">' + r.badge + '</span>' +
+          '</div>';
+        }).join('');
+      }
+      function showShowdown(title, sub, results) {
+        const aliveAfter = getAliveIndices(); state.busy = false;
+        if (aliveAfter.length <= 1) { finishMatch(aliveAfter[0], results); return; }
+        const gridHTML = buildShowdownHTML(results);
+        state.lastShowdown = { title, sub, gridHTML };
+        el('sdTitle').textContent = title; el('sdSub').textContent = sub; el('sdGrid').innerHTML = gridHTML;
+        el('sdSkipSetBtn').classList.toggle('hidden', !state.players[0].eliminated);
+        el('showdownModal').classList.add('open'); state.phase = 'showdown'; render();
+      }
+      function skipToNextSet() {
+        clearTimers(); el('showdownModal').classList.remove('open');
+        let alive = getAliveIndices(), guard = 0;
+        while (alive.length > 1 && guard < 120) {
+          guard++; state.gameNum += 1;
+          const loserIdx = alive[Math.floor(Math.random() * alive.length)];
+          applyPenalty(state.players[loserIdx], 1);
+          alive = getAliveIndices();
+        }
+        finishMatch(alive[0] ?? 1, []);
+      }
+      function finishMatch(winnerIdx, results=[]) {
+        const champ = state.players[winnerIdx] || state.players[0];
+        let prizeMsg = '';
+        if (!state.matchRecorded) {
+          state.matchRecorded = true;
+          if (champ.isHuman) {
+            state.setRecord.wins += 1;
+            const earned = 1;
+            shopState.coins += earned; saveShop(); updateShopBadge(); showShopToast('+1 Shop Coin!');
+            const prize = state.difficulty === 'boss' ? 5000 : (state.difficulty === 'normal' ? 2500 : 1000);
+            try { const cur = parseInt(localStorage.getItem(UNIFIED_BALANCE_KEY) || '10000', 10); localStorage.setItem(UNIFIED_BALANCE_KEY, String((isNaN(cur) ? 10000 : cur) + prize)); } catch (_) {}
+            prizeMsg = ' +₽' + prize.toLocaleString() + ' & +1 Shop Coin!';
+          } else state.setRecord.losses += 1;
+          saveSetRecord();
+          const sorted = state.players.slice().sort((a, b) => {
+            if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+            if (!a.eliminated && !b.eliminated) return b.coins - a.coins;
+            return (b.koGame || 0) - (a.koGame || 0);
+          });
+          const rankKey = (p) => p.eliminated ? 'KO|' + (p.koGame || 0) : 'ALIVE|' + (p.honor ? 1 : 0) + '|' + p.coins;
+          const counts = {};
+          sorted.forEach(p => { const k = rankKey(p); counts[k] = (counts[k] || 0) + 1; });
+          let curRank = 1;
+          const standings = sorted.map((p, i) => {
+            if (i > 0 && rankKey(sorted[i]) !== rankKey(sorted[i - 1])) curRank = i + 1;
+            const suffix = curRank === 1 ? 'st' : curRank === 2 ? 'nd' : curRank === 3 ? 'rd' : 'th';
+            const place = (counts[rankKey(p)] > 1 ? 'T-' : '') + curRank + suffix;
+            return { place, name: p.name, coins: p.coins, ko: p.eliminated };
+          });
+          saveHistoryEntry({ won:champ.isHuman, winner:champ.name, difficulty:state.difficulty, rounds:state.gameNum, standings, date:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}) });
+          renderHistory(); updateSetRecordUI();
+        }
+        el('goTitle').textContent = champ.isHuman ? '🏆 Set Victory!' : '💀 ' + champ.name + ' Wins Set!';
+        el('goSub').textContent = (champ.isHuman ? 'TRAINER conquered Celadon Casino!' : 'Team Rocket took the set.') + prizeMsg;
+        el('gameOverCard').className = 'modal-card' + (champ.isHuman ? '' : ' danger');
+        el('goGrid').innerHTML = results.length ? buildShowdownHTML(results) : '';
+        if (champ.isHuman) { startChampionStarfall(); haptic([50, 30, 80]); }
+        updateDifficultyUI(); el('gameOverModal').classList.add('open'); state.phase = 'gameover'; render();
+      }
+
+      function renderCoinsHTML(count) { let h = ''; for (let i = 0; i < 4; i++) h += '<span class="mini-coin ' + (i < count ? '' : 'lost') + '"></span>'; return h; }
+      function syncHoloPhase() {
+        const phaseSec = ((performance.now() / 1000) % 3.2).toFixed(3);
+        document.documentElement.style.setProperty('--holo-delay', '-' + phaseSec + 's');
+      }
+      function renderOpponentsGrid(backId, miniBackStyle) {
+        const grid = el('opponentsGrid');
+        if (!grid) return;
+        const opps = state.players.slice(1);
+        if (grid.children.length !== opps.length) {
+          grid.innerHTML = opps.map((_, i) =>
+            '<div class="opp-card" data-opp-idx="' + (i + 1) + '">' +
+              '<div class="opp-header"><div class="opp-avatar"></div><span class="opp-name"></span><span class="dealer-chip" style="display:none;">DEAL</span></div>' +
+              '<div class="lives-row"></div>' +
+              '<span class="honor-badge"></span>' +
+              '<div class="opp-cards-row"></div>' +
+              '<span class="opp-pill"></span>' +
+              '<div class="opp-bar"></div>' +
+            '</div>'
+          ).join('');
+        }
+        opps.forEach((p, i) => {
+          const idx = i + 1;
+          const cardEl = grid.children[i];
+          const isTurn = state.currentTurn === idx && state.phase === 'cpu';
+          const isDealer = state.dealerIndex === idx && !p.eliminated;
+          const ev = evalHand(p.hand);
+          const isKnocker = state.knockerIndex === idx;
+          const showKnockOverlay = (state.knockFlashIdx === idx && !state.revealAll);
+
+          cardEl.classList.toggle('active-turn', isTurn);
+          cardEl.classList.toggle('just-knocked', showKnockOverlay);
+          cardEl.classList.toggle('eliminated', !!p.eliminated);
+
+          let overlayEl = cardEl.querySelector('.opp-knock-overlay');
+          if (showKnockOverlay) {
+            if (!overlayEl) {
+              overlayEl = document.createElement('div');
+              overlayEl.className = 'opp-knock-overlay';
+              overlayEl.innerHTML = '<div class="k-fist">✊</div><div class="k-txt">KNOCK!</div>';
+              cardEl.appendChild(overlayEl);
+            }
+          } else if (overlayEl) {
+            overlayEl.remove();
+          }
+
+          const avEl = cardEl.querySelector('.opp-avatar');
+          if (avEl && avEl.textContent !== String(p.avatar)) avEl.textContent = p.avatar;
+          const nameEl = cardEl.querySelector('.opp-name');
+          if (nameEl && nameEl.textContent !== p.name) nameEl.textContent = p.name;
+          const dealEl = cardEl.querySelector('.dealer-chip');
+          if (dealEl) dealEl.style.display = isDealer ? 'inline-flex' : 'none';
+
+          const coinsSig = String(p.coins);
+          const coinsEl = cardEl.querySelector('.lives-row');
+          if (coinsEl && coinsEl.dataset.coinsSig !== coinsSig) {
+            coinsEl.dataset.coinsSig = coinsSig;
+            coinsEl.innerHTML = renderCoinsHTML(p.coins);
+          }
+
+          const honorEl = cardEl.querySelector('.honor-badge');
+          if (honorEl) {
+            honorEl.className = 'honor-badge ' + (p.honor ? '' : 'lost');
+            const honorText = '🛡️ ' + (p.honor ? 'HONOR' : 'OUT');
+            if (honorEl.textContent !== honorText) honorEl.textContent = honorText;
+          }
+
+          const cardsSig = p.eliminated
+            ? 'KO'
+            : (state.revealAll
+              ? 'FACE|' + p.hand.map(c => c.rank + c.suitIdx).join(',')
+              : 'BACK|' + backId + '|' + p.hand.length);
+          const cardsEl = cardEl.querySelector('.opp-cards-row');
+          if (cardsEl && cardsEl.dataset.cardsSig !== cardsSig) {
+            cardsEl.dataset.cardsSig = cardsSig;
+            cardsEl.innerHTML = p.eliminated
+              ? '<span style="font-size:9px;font-weight:900;color:#ef4444;">KO</span>'
+              : (state.revealAll
+                ? p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('')
+                : p.hand.map(() => '<div class="opp-mini-back" style="' + miniBackStyle + '"></div>').join(''));
+          }
+
+          let statusText = 'Waiting', statusCls = '';
+          if (p.eliminated) { statusText = 'KO'; }
+          else if (isKnocker) { statusText = '✊ Knocked'; statusCls = 'knocked'; }
+          else if (isTurn) { statusText = p.hand.length === 4 ? 'Drew 4th!' : 'Thinking'; statusCls = 'active'; }
+
+          const statusEl = cardEl.querySelector('.opp-score-tag, .opp-pill');
+          if (state.revealAll && !p.eliminated) {
+            if (!statusEl || !statusEl.classList.contains('opp-score-tag')) {
+              const tag = document.createElement('span');
+              tag.className = 'opp-score-tag';
+              tag.textContent = ev.label;
+              if (statusEl) statusEl.replaceWith(tag);
+            } else if (statusEl.textContent !== ev.label) {
+              statusEl.textContent = ev.label;
+            }
+          } else {
+            if (!statusEl || !statusEl.classList.contains('opp-pill')) {
+              const pill = document.createElement('span');
+              pill.className = 'opp-pill ' + statusCls;
+              pill.textContent = statusText;
+              if (statusEl) statusEl.replaceWith(pill);
+            } else {
+              statusEl.className = 'opp-pill ' + statusCls;
+              if (statusEl.textContent !== statusText) statusEl.textContent = statusText;
+            }
+          }
+        });
+      }
+      function render() {
+        el('roundLabel').textContent = 'Game ' + state.gameNum + ' • Rd ' + state.turnRound;
+        el('deckLabel').textContent = 'Deck: ' + state.deck.length;
+        updateSetRecordUI();
+        el('knockPill').classList.toggle('hidden', state.knockerIndex === null);
+        if (state.knockerIndex !== null && state.players[state.knockerIndex]) {
+          const isFinal = state.currentTurn === 0 && (state.phase === 'draw' || state.phase === 'discard') && state.knockerIndex !== 0;
+          el('knockPill').textContent = isFinal ? '🚨 LAST TURN! ' + state.players[state.knockerIndex].name + ' Knocked' : '✊ ' + state.players[state.knockerIndex].name + ' Knocked';
+          el('knockPill').classList.toggle('last-turn', isFinal);
+        }
+        const backId = shopState.equipped.backs || 'rocket';
+        const backInfo = SHOP_CATALOG.backs.find(b => b.id === backId) || SHOP_CATALOG.backs[0];
+        const miniBackStyle = 'background:linear-gradient(145deg,' + backInfo.c1 + ',' + backInfo.c2 + ');border-color:' + backInfo.ring + ';';
+        renderOpponentsGrid(backId, miniBackStyle);
+
+        const canDraw = state.currentTurn === 0 && state.phase === 'draw' && !state.busy;
+        const fin = shopState.equipped.finishes;
+        const finCls = fin !== 'standard' ? 'finish-' + fin + ' ' : '';
+
+        const deckBtn = el('deckBtn');
+        const deckSig = backId + '|' + (canDraw ? '1' : '0');
+        deckBtn.disabled = !canDraw;
+        deckBtn.classList.toggle('pile-ready', canDraw);
+        if (deckBtn.dataset.deckSig !== deckSig) {
+          deckBtn.dataset.deckSig = deckSig;
+          deckBtn.innerHTML = makeCardBackSVG(backId);
+        }
+
+        const discardBtn = el('discardBtn');
+        const last3 = state.discard.slice(-3);
+        discardBtn.disabled = !canDraw || !last3.length;
+        const discSig = last3.length ? (fin + '|' + last3.map(c => c.rank + c.suitIdx).join(',')) : 'EMPTY';
+        if (discardBtn.dataset.discSig === discSig && last3.length) {
+          const topCard = discardBtn.querySelector('.discard-fan-card.top-card');
+          if (topCard) {
+            topCard.classList.toggle('pile-ready', canDraw);
+            topCard.classList.toggle('disc-anim', !!state.justDiscarded);
+          }
         } else {
-          const snap = await roomRef.get();
-          if (!snap.exists()) { alert('Room not found.'); return; }
-          const data = snap.val();
-          const players = data.players || {};
-          if (!players[pid] && Object.keys(players).length >= 8) { alert('Room is full (8/8).'); return; }
-          await roomRef.child(`players/${pid}`).update({ name, connected:true, ...(players[pid] ? {} : { coins:4, turnsTaken:0 }) });
-          const order = Array.from(new Set([...(data.public?.turnOrder || []), pid]));
-          await roomRef.child('public/turnOrder').set(order);
+          discardBtn.dataset.discSig = discSig;
+          discardBtn.innerHTML = !last3.length
+            ? '<div class="discard-empty">EMPTY</div>'
+            : last3.map((c, i) => '<div class="discard-fan-card ' + (i === last3.length - 1 ? 'top-card ' + (canDraw ? 'pile-ready ' : '') + (state.justDiscarded ? 'disc-anim' : '') : (i === last3.length - 2 ? 'older-1' : 'older-2')) + '"><div class="card ' + finCls + '">' + makeCardFaceSVG(c) + '</div></div>').join('');
         }
 
-        localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ code, name }));
-        mp.mode = 'online'; mp.roomCode = code; mp.playerId = pid; mp.roomRef = roomRef;
-        $('roomBadge').textContent = `ROOM ${code}`; $('roomBadge').classList.remove('hidden');
-        $('footerBar').classList.add('mp-active'); $('opponentsGrid').classList.add('mp-8');
-        $('myNameLabel').textContent = name;
+        const me = state.players[0]; if (!me) return;
+        const isMyTurn = state.currentTurn === 0 && (state.phase === 'draw' || state.phase === 'discard');
+        el('playerZone').classList.toggle('active-turn', isMyTurn);
+        el('playerZone').classList.toggle('final-turn-alert', isMyTurn && state.knockerIndex !== null && state.knockerIndex !== 0);
+        el('playerDealerChip').style.display = (state.dealerIndex === 0 && !me.eliminated) ? 'inline-flex' : 'none';
+        const playerCoinsEl = el('playerCoins');
+        if (playerCoinsEl.dataset.coinsSig !== String(me.coins)) {
+          playerCoinsEl.dataset.coinsSig = String(me.coins);
+          playerCoinsEl.innerHTML = renderCoinsHTML(me.coins);
+        }
+        el('playerHonor').className = 'honor-badge ' + (me.honor ? '' : 'lost');
+        el('playerHonor').textContent = me.honor ? '🛡️ HONOR' : '💔 OUT';
+        const info = bestThreeCardInfo(me.hand), myEv = info.ev;
+        el('playerScore').textContent = myEv.label; el('playerScore').classList.toggle('high', myEv.score >= 27);
+        el('playerZone').classList.toggle('hot-hand', myEv.score >= 27 && myEv.score < 31 && !me.eliminated);
+        const canDisc = state.phase === 'discard' && state.currentTurn === 0 && !state.busy && me.hand.length === 4;
+        const row = el('playerCardsRow');
+        if (me.eliminated) {
+          row.dataset.handSig = 'KO';
+          row.innerHTML = '<span style="font-size:12px;font-weight:900;color:#ef4444;">TRAINER is knocked out!</span>';
+        } else {
+          const handSig = fin + '|' + me.hand.map(c => c.rank + c.suitIdx).join(',');
+          const existingBtns = row.querySelectorAll('button.card-btn');
+          if (row.dataset.handSig === handSig && existingBtns.length === me.hand.length) {
+            existingBtns.forEach((btn, idx) => {
+              btn.disabled = !canDisc;
+              btn.classList.remove('hit-pop');
+              const cardDiv = btn.firstElementChild;
+              if (cardDiv) {
+                const isKept = info.keepIndices.includes(idx);
+                const glowCls = isKept ? (myEv.score === 31 ? 'scat-glow' : (myEv.score === 30.5 ? 'trips-glow' : (myEv.score >= 27 ? 'hot-glow' : ''))) : '';
+                cardDiv.className = 'card ' + finCls + (canDisc ? 'selectable ' : '') + glowCls;
+              }
+            });
+          } else {
+            row.dataset.handSig = handSig;
+            row.innerHTML = me.hand.map((c, idx) => {
+              const isKept = info.keepIndices.includes(idx);
+              const glowCls = isKept ? (myEv.score === 31 ? 'scat-glow' : (myEv.score === 30.5 ? 'trips-glow' : (myEv.score >= 27 ? 'hot-glow' : ''))) : '';
+              const btnPop = (state.justDrawn && idx === me.hand.length - 1) ? 'hit-pop' : '';
+              return '<button type="button" class="card-btn ' + btnPop + '" data-idx="' + idx + '" ' + (canDisc ? '' : 'disabled') + '><div class="card ' + finCls + (canDisc ? 'selectable ' : '') + glowCls + '">' + makeCardFaceSVG(c) + '</div></button>';
+            }).join('');
+          }
+        }
+        const waitTurn = me.turnsTaken < 1;
+        el('knockBtn').classList.toggle('hidden', me.eliminated);
+        el('skipSetBtn').classList.toggle('hidden', !me.eliminated || state.phase === 'gameover');
+        el('knockBtn').disabled = !(state.currentTurn === 0 && state.phase === 'draw' && state.knockerIndex === null && !waitTurn && !me.eliminated && !state.busy);
+        el('knockBtn').classList.toggle('danger', state.knockConfirm);
+        el('knockBtn').classList.toggle('gold', !state.knockConfirm);
+        el('knockBtn').textContent = (waitTurn && state.knockerIndex === null && !me.eliminated) ? '🔒 Wait 1 Turn' : (state.knockConfirm ? '✊ Tap Again to Knock?' : '✊ Knock');
+        saveMatch();
+      }
 
-        roomRef.off();
-        roomRef.on('value', (snap) => {
-          const room = snap.val(); if (!room) return;
-          mp.state = room; mp.isHost = room.meta?.hostId === pid;
-          $('startMatchBtn').classList.toggle('hidden', !mp.isHost);
-          $('startFromLobbyBtn').classList.toggle('hidden', !mp.isHost);
-          const pub = room.public || {}, players = room.players || {}, order = pub.turnOrder || [];
-          $('lobbyCount').textContent = String(order.length);
-          $('lobbyList').innerHTML = order.map((id, i) => `<div class="lobby-row"><span>${i + 1}. ${players[id]?.name || 'Trainer'}</span><span>${id === room.meta?.hostId ? 'HOST' : 'OK'}</span></div>`).join('');
-          const activePid = order[pub.turnIndex || 0];
-          $('deckLabel').textContent = 'Deck: ' + (pub.deckCount ?? 0);
-          $('opponentsGrid').innerHTML = order.filter((id) => id !== pid).map((id) => `<div class="opp-card ${id === activePid ? 'active' : ''}"><strong>${players[id]?.name || 'Trainer'}</strong><div>🪙 ${players[id]?.coins ?? 4}</div></div>`).join('');
-          const top = (pub.discard || []).slice(-1)[0];
-          $('discardPile').textContent = top ? `${top.rank}${SUITS[top.suitIdx].sym}` : '—';
-          $('playerZone').classList.toggle('active', activePid === pid);
-          $('promptPill').textContent = activePid === pid ? 'Your online turn!' : `Waiting for ${players[activePid]?.name || 'host'}...`;
-          $('knockBtn').disabled = !(activePid === pid && pub.firstTurnDone && !pub.knockerId);
-          $('logBox').innerHTML = (pub.log || []).slice().reverse().map((l) => `<div>${l}</div>`).join('');
+      function init() {
+        syncHoloPhase();
+        loadPrefs(); loadSetRecord(); loadShop(); applyCosmetics();
+        document.body.classList.toggle('shiny', state.shiny);
+        updateSoundUI(); updateDifficultyUI(); updateSetRecordUI(); updateFullscreenUI(); renderHistory(); renderLog();
+        if (loadMatch()) {
+          el('setupModal').classList.remove('open');
+          renderLog();
+          render();
+          if (state.phase === 'cpu') {
+            setPrompt(state.players[state.currentTurn].name + "'s turn...");
+            schedule(runCpuTurn, 600);
+          } else if (state.phase === 'draw') {
+            setPrompt("TRAINER's turn! Draw from Deck or Discard.");
+          } else if (state.phase === 'discard') {
+            setPrompt('Tap 1 card to discard.');
+          } else if (state.phase === 'showdown') {
+            if (state.lastShowdown && state.lastShowdown.gridHTML) {
+              el('sdTitle').textContent = state.lastShowdown.title;
+              el('sdSub').textContent = state.lastShowdown.sub;
+              el('sdGrid').innerHTML = state.lastShowdown.gridHTML;
+              el('sdSkipSetBtn').classList.toggle('hidden', !state.players[0].eliminated);
+              el('showdownModal').classList.add('open');
+            } else {
+              startRound();
+            }
+          }
+        }
+        el('enterGameBtn').addEventListener('click', () => { AudioFX.card(); el('homeSplash').classList.add('leaving'); setTimeout(() => { el('homeSplash').style.display = 'none'; }, 380); });
+        el('switchHubBtn').addEventListener('click', () => { el('homeSplash').style.display = 'flex'; void el('homeSplash').offsetWidth; el('homeSplash').classList.remove('leaving'); });
+        el('homeFsBtn').addEventListener('click', toggleFullscreen);
+        el('fsBtn').addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', updateFullscreenUI);
+        el('shopBtn').addEventListener('click', () => { renderShop(); el('shopModal').classList.add('open'); });
+        el('closeShopBtn').addEventListener('click', () => el('shopModal').classList.remove('open'));
+        document.querySelectorAll('.shop-tab').forEach(t => t.addEventListener('click', () => { shopState.activeCat = t.dataset.cat; renderShop(); }));
+        el('playerCardsRow').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-idx]');
+          if (btn && !btn.disabled) onHumanDiscard(parseInt(btn.dataset.idx, 10));
         });
-        roomRef.child(`hands/${pid}`).on('value', (snap) => {
-          mp.myHand = snap.val() || [];
-          $('myScoreLabel').textContent = evalHand(mp.myHand).label;
-          $('playerCards').innerHTML = mp.myHand.map((c, i) => renderCardFace(c, i)).join('');
+        el('startGameBtn').addEventListener('click', () => { el('setupModal').classList.remove('open'); initNewMatch(); });
+        el('deckBtn').addEventListener('click', () => onHumanDraw('deck'));
+        el('discardBtn').addEventListener('click', () => onHumanDraw('discard'));
+        el('knockBtn').addEventListener('click', onHumanKnock);
+        el('skipSetBtn').addEventListener('click', skipToNextSet);
+        el('sdSkipSetBtn').addEventListener('click', skipToNextSet);
+        el('nextRoundBtn').addEventListener('click', () => { state.gameNum += 1; state.dealerIndex = getNextAlive(state.dealerIndex); startRound(); });
+        el('playAgainBtn').addEventListener('click', initNewMatch);
+        const toggleSound = () => { state.sound = !state.sound; updateSoundUI(); savePrefs(); };
+        el('soundBtn').addEventListener('click', toggleSound); el('menuSoundBtn').addEventListener('click', toggleSound);
+        el('menuVibeBtn').addEventListener('click', () => { state.haptics = !state.haptics; updateSoundUI(); savePrefs(); if (state.haptics) haptic(20); });
+        el('statsBtn').addEventListener('click', () => { renderHistory(); updateDifficultyUI(); el('statsModal').classList.add('open'); });
+        el('menuRestartBtn').addEventListener('click', () => {
+          const btn = el('menuRestartBtn');
+          if (!restartConfirm) {
+            restartConfirm = true;
+            btn.textContent = 'Tap Again to Restart?';
+            btn.classList.remove('gold'); btn.classList.add('danger');
+            clearTimeout(restartConfirmTimer);
+            restartConfirmTimer = setTimeout(() => {
+              restartConfirm = false;
+              btn.textContent = 'Restart Set';
+              btn.classList.remove('danger'); btn.classList.add('gold');
+            }, 3000);
+            return;
+          }
+          clearTimeout(restartConfirmTimer);
+          restartConfirm = false;
+          btn.textContent = 'Restart Set';
+          btn.classList.remove('danger'); btn.classList.add('gold');
+          el('statsModal').classList.remove('open');
+          initNewMatch();
         });
+        el('closeStatsBtn').addEventListener('click', () => el('statsModal').classList.remove('open'));
+        el('clearHistoryBtn').addEventListener('click', () => {
+          const btn = el('clearHistoryBtn');
+          if (!clearConfirm) {
+            clearConfirm = true;
+            btn.textContent = 'Tap Again to Clear?';
+            clearTimeout(clearConfirmTimer);
+            clearConfirmTimer = setTimeout(() => {
+              clearConfirm = false;
+              btn.textContent = 'Clear Record';
+            }, 3000);
+            return;
+          }
+          clearTimeout(clearConfirmTimer);
+          clearConfirm = false;
+          btn.textContent = 'Clear Record';
+          try { localStorage.removeItem(STORAGE_HISTORY); localStorage.removeItem(STORAGE_SET_RECORD); } catch (_) {}
+          state.setRecord = { wins:0, losses:0 };
+          updateSetRecordUI();
+          renderHistory();
+        });
+        document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => setDifficulty(b.dataset.diff)));
       }
-
-      async function hostDealOnline() {
-        if (!mp.isHost || !mp.roomCode || !mp.state) return;
-        const order = (mp.state.public?.turnOrder || []).slice(0, 8);
-        const deck = createDeck(), hands = {};
-        for (const pid of order) hands[pid] = [deck.pop(), deck.pop(), deck.pop()];
-        const firstDiscard = [deck.pop()];
-        await db.ref(`rooms/${mp.roomCode}/hands`).set(hands);
-        await db.ref(`rooms/${mp.roomCode}/privateDeck`).set(deck);
-        await db.ref(`rooms/${mp.roomCode}/public`).update({ turnOrder:order, turnIndex:0, knockerId:null, firstTurnDone:false, discard:firstDiscard, deckCount:deck.length, log:['Online match dealt!'] });
-        $('roomModal').classList.remove('open');
-      }
-
-      // Events
-      $('enterSoloBtn').addEventListener('click', () => { $('homeSplash').classList.add('leaving'); setTimeout(() => { $('homeSplash').style.display = 'none'; }, 300); });
-      $('homeBtn').addEventListener('click', () => { $('homeSplash').style.display = 'flex'; $('homeSplash').classList.remove('leaving'); });
-      document.querySelectorAll('.diff-btn').forEach((b) => b.addEventListener('click', () => {
-        solo.difficulty = b.dataset.diff;
-        document.querySelectorAll('.diff-btn').forEach((x) => x.classList.toggle('active', x === b));
-      }));
-      $('startSoloBtn').addEventListener('click', () => { $('setupModal').classList.remove('open'); startSoloMatch(); });
-
-      $('deckPile').addEventListener('click', () => {
-        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw') {
-          const c = solo.deck.pop(); if (c) solo.players[0].hand.push(c);
-          solo.phase = 'discard'; logSolo('TRAINER drew from Deck.'); renderSolo();
-        } else if (mp.mode === 'online' && db) {
-          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DRAW_DECK' });
-        }
-      });
-      $('discardPile').addEventListener('click', () => {
-        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw' && solo.discard.length) {
-          solo.players[0].hand.push(solo.discard.pop()); solo.phase = 'discard'; logSolo('TRAINER took Discard.'); renderSolo();
-        } else if (mp.mode === 'online' && db) {
-          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DRAW_DISCARD' });
-        }
-      });
-      $('playerCards').addEventListener('click', (e) => {
-        const card = e.target.closest('.card[data-idx]'); if (!card) return;
-        const idx = parseInt(card.dataset.idx, 10);
-        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'discard') {
-          const [disc] = solo.players[0].hand.splice(idx, 1);
-          if (disc) solo.discard.push(disc);
-          solo.players[0].turns += 1;
-          logSolo(`TRAINER discarded ${disc.rank}${SUITS[disc.suitIdx].sym}.`);
-          advanceSoloTurn();
-        } else if (mp.mode === 'online' && db) {
-          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DISCARD', payload:{ cardIndex:idx } });
-        }
-      });
-      $('knockBtn').addEventListener('click', () => {
-        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw' && solo.knockerIndex === null && solo.players[0].turns >= 1) {
-          solo.knockerIndex = 0; solo.finalTurns = solo.players.length - 1; logSolo('✊ TRAINER KNOCKED!'); advanceSoloTurn();
-        } else if (mp.mode === 'online' && db) {
-          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'KNOCK' });
-        }
-      });
-
-      $('openCreateBtn').addEventListener('click', () => { mp.modalMode = 'create'; $('roomModalTitle').textContent = 'Create 8-Player Room'; $('codeInput').classList.add('hidden'); $('lobbySection').classList.add('hidden'); $('roomModal').classList.add('open'); });
-      $('openJoinBtn').addEventListener('click', () => { mp.modalMode = 'join'; $('roomModalTitle').textContent = 'Join Online Room'; $('codeInput').classList.remove('hidden'); $('lobbySection').classList.add('hidden'); $('roomModal').classList.add('open'); });
-      $('closeRoomModalBtn').addEventListener('click', () => $('roomModal').classList.remove('open'));
-      $('confirmRoomBtn').addEventListener('click', async () => { await enterOnlineRoom(mp.modalMode, $('codeInput').value, $('trainerInput').value); $('lobbySection').classList.remove('hidden'); $('homeSplash').style.display = 'none'; });
-      $('startFromLobbyBtn').addEventListener('click', hostDealOnline);
-      $('startMatchBtn').addEventListener('click', hostDealOnline);
-
-      $('shopOpenBtn').addEventListener('click', () => { applyShopCosmetics(); $('shopModal').classList.add('open'); });
-      $('closeShopModalBtn').addEventListener('click', () => {
-        shop.equipped.tables = $('tableSelect').value; shop.equipped.finishes = $('finishSelect').value;
-        saveShop(); applyShopCosmetics(); if (mp.mode === 'solo') renderSolo(); $('shopModal').classList.remove('open');
-      });
-
-      const lastRoom = (() => { try { return JSON.parse(localStorage.getItem(LAST_ROOM_KEY) || 'null'); } catch (_) { return null; } })();
-      if (lastRoom?.code && db) {
-        $('reconnectBannerBtn').textContent = `Reconnect to ${lastRoom.code}`;
-        $('reconnectBannerBtn').classList.remove('hidden');
-        $('reconnectBannerBtn').addEventListener('click', async () => { await enterOnlineRoom('join', lastRoom.code, lastRoom.name); $('homeSplash').style.display = 'none'; });
-      }
-
-      applyShopCosmetics();
-      startSoloMatch();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
     })();
   </script>
 </body>
