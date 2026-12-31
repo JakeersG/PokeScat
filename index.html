@@ -1440,25 +1440,6 @@
         showShowdown('Game Complete', soleKnocker ? state.players[state.knockerIndex].name + ' knocked sole lowest — DOUBLE penalty!' : 'Lowest score (' + minScore + ') loses 1 coin', results);
       }
       function buildShowdownHTML(results) {
-        const sorted = results.slice().sort((a, b) => b.ev.score - a.ev.score);
-        let curRank = 1;
-        return sorted.map((r, i) => {
-          if (i > 0 && r.ev.score !== sorted[i - 1].ev.score) curRank = i + 1;
-          const suffix = curRank === 1 ? 'st' : curRank === 2 ? 'nd' : curRank === 3 ? 'rd' : 'th';
-          const rankLbl = curRank + suffix;
-          return '<div class="lb-row ' + r.cardCls + '">' +
-            '<div class="lb-left">' +
-              '<div class="lb-name"><span class="lb-rank">' + rankLbl + '</span> ' + r.p.name + '</div>' +
-              '<div class="lb-cards">' + r.p.hand.map(c => '<span class="opp-mini-face" style="color:' + SUITS[c.suitIdx].color + ';">' + c.rank + SUITS[c.suitIdx].sym + '</span>').join('') + '</div>' +
-            '</div>' +
-            '<div class="lb-right">' +
-              '<div class="lb-score">' + r.ev.label + '</div>' +
-              '<span class="lb-badge ' + r.badgeCls + '">' + r.badge + '</span>' +
-            '</div>' +
-          '</div>';
-        }).join('');
-      }
-      function buildShowdownHTML(results) {
         const fin = shopState.equipped.finishes || 'standard';
         const finCls = fin !== 'standard' ? 'finish-' + fin : '';
         return results.map(r => {
