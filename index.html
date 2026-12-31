@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>PokéScat: Celadon Casino (Multiplayer)</title>
+  <title>PokéScat: Celadon Casino</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23090a0d' stroke='%23ef4444' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-size='38' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
@@ -15,11 +15,12 @@
     body[data-table="ocean"] { --felt-1: #0c4a6e; --felt-2: #082f49; --felt-3: #041522; --rail: #38bdf8; }
     body[data-table="gold"] { --felt-1: #45320e; --felt-2: #241906; --felt-3: #0e0a02; --rail: #facc15; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: var(--bg-outer); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg-outer); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .hidden { display: none !important; }
     .home-splash { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 35%, rgba(239,68,68,0.24), #090a0d 72%); transition: opacity 0.35s ease; }
     .home-splash.leaving { opacity: 0; pointer-events: none; }
     .home-panel { width: 100%; max-width: 344px; padding: 26px 22px; border-radius: 26px; background: linear-gradient(180deg, rgba(22,24,33,0.95), rgba(10,12,17,0.98)); border: 1.5px solid rgba(250,204,21,0.4); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .home-r-btn { width: 124px; height: 124px; border-radius: 9999px; border: 4px solid #ef4444; background: #140c10; color: #ff4d4d; font-size: 68px; font-weight: 900; cursor: pointer; box-shadow: 0 0 36px rgba(239,68,68,0.45); }
+    .home-r-btn { width: 128px; height: 128px; border-radius: 9999px; border: 4px solid #ef4444; background: #140c10; color: #ff4d4d; font-size: 72px; font-weight: 900; cursor: pointer; box-shadow: 0 0 36px rgba(239,68,68,0.45); }
     .home-title { font-size: 22px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #fef08a; }
     .mp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 4px; }
     .btn { min-height: 42px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.2); font-size: 11.5px; font-weight: 900; text-transform: uppercase; cursor: pointer; color: #fff; background: #334155; }
@@ -27,14 +28,15 @@
     .btn.red { background: linear-gradient(180deg, #ef4444, #991b1b); }
     .btn.green { background: linear-gradient(180deg, #34d399, #059669); }
     .viewport { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 42%, var(--felt-1) 0%, var(--felt-2) 56%, var(--felt-3) 100%); }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(10,12,18,0.9); border-bottom: 1px solid rgba(250,204,21,0.2); gap: 6px; }
-    .room-pill { padding: 3px 8px; border-radius: 999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.5); color: #fef08a; font-size: 10px; font-weight: 900; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(10,12,18,0.92); border-bottom: 1px solid rgba(250,204,21,0.2); gap: 6px; }
+    .room-pill { padding: 2px 8px; border-radius: 999px; background: rgba(250,204,21,0.16); border: 1px solid rgba(250,204,21,0.5); color: #fef08a; font-size: 10px; font-weight: 900; margin-left: 6px; }
     .table-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; gap: 6px; }
-    .opponents-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-    @media (max-width: 520px) { .opponents-grid { grid-template-columns: repeat(2, 1fr); } }
+    .opponents-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .opponents-grid.mp-8 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 520px) { .opponents-grid.mp-8 { grid-template-columns: repeat(2, 1fr); } }
     .opp-card { background: rgba(14,17,26,0.92); border: 1.5px solid rgba(255,255,255,0.14); border-radius: 11px; padding: 6px; text-align: center; font-size: 10px; }
     .opp-card.active { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.45); }
-    .center-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .center-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .piles-row { display: flex; gap: 22px; align-items: center; }
     .card { width: 58px; height: 82px; border-radius: 8px; background: #fff; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; border: 1px solid #cbd5e1; cursor: pointer; }
     .card.back { background: linear-gradient(145deg, #991b1b, #18181b); color: #fef08a; border-color: #facc15; font-size: 24px; }
@@ -43,26 +45,28 @@
     .player-zone { background: rgba(12,15,23,0.88); border: 1.5px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
     .player-zone.active { border-color: #facc15; }
     .player-cards { display: flex; justify-content: center; gap: 8px; min-height: 86px; }
-    .footer { padding: 8px; background: rgba(8,10,14,0.96); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .footer { padding: 8px; background: rgba(8,10,14,0.96); display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .footer.mp-active { grid-template-columns: 1fr 1fr; }
+    .log-box { height: 62px; overflow-y: auto; font-size: 11px; color: #cbd5e1; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 6px 8px; }
     .modal { position: fixed; inset: 0; z-index: 140; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; padding: 16px; }
     .modal.open { display: flex; }
-    .modal-card { width: 100%; max-width: 360px; background: #141720; border: 2px solid rgba(250,204,21,0.55); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-card { width: 100%; max-width: 360px; background: #141720; border: 2px solid rgba(250,204,21,0.55); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+    .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .diff-btn { padding: 10px 4px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 11px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
+    .diff-btn.active { border-color: #facc15; color: #fef08a; background: rgba(250,204,21,0.2); }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: #0b0d13; color: #fff; font-size: 14px; font-weight: 700; }
-    .lobby-list { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
+    .lobby-list { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; text-align: left; }
     .lobby-row { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.06); font-size: 12px; font-weight: 800; }
-    .log-box { max-height: 64px; overflow-y: auto; font-size: 11px; color: #cbd5e1; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 6px 8px; }
-    .hidden { display: none !important; }
   </style>
   <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.1.0/firebase-database-compat.js"></script>
 </head>
 <body>
-  <!-- Home Screen with Solo R + Create/Join Online Room -->
   <div id="homeSplash" class="home-splash">
     <div class="home-panel">
       <button type="button" id="enterSoloBtn" class="home-r-btn">R</button>
       <div class="home-title">PokéScat</div>
-      <div style="font-size:11px;color:#cbd5e1;font-weight:700;">Tap R for Solo • Or Play Up to 8 Online</div>
+      <div style="font-size:11px;color:#cbd5e1;font-weight:700;">Tap R for Solo CPU • Or Online Rooms (Up to 8)</div>
       <div class="mp-row">
         <button type="button" id="openCreateBtn" class="btn gold">Create Room</button>
         <button type="button" id="openJoinBtn" class="btn red">Join Online Room</button>
@@ -71,12 +75,12 @@
     </div>
   </div>
 
-  <!-- Table -->
   <div class="viewport">
     <header class="topbar">
       <div>
         <strong style="color:#fef08a;font-size:13px;">POKÉSCAT</strong>
         <span id="roomBadge" class="room-pill hidden">ROOM ----</span>
+        <span id="deckLabel" style="font-size:10px;color:#34d399;margin-left:6px;">Deck: 40</span>
       </div>
       <div style="display:flex;gap:6px;">
         <button type="button" id="shopOpenBtn" class="btn" style="min-height:30px;padding:0 10px;">🛍️ Shop</button>
@@ -87,13 +91,13 @@
     <main class="table-body">
       <section id="opponentsGrid" class="opponents-grid"></section>
       <section class="center-zone">
-        <div id="promptPill" style="font-size:12px;font-weight:900;color:#fef08a;">Ready</div>
+        <div id="promptPill" style="font-size:12px;font-weight:900;color:#fef08a;">Tap Start Game to begin!</div>
         <div class="piles-row">
           <div id="deckPile" class="card back">R</div>
           <div id="discardPile" class="card">—</div>
         </div>
       </section>
-      <div id="logBox" class="log-box">Waiting for match...</div>
+      <div id="logBox" class="log-box">Waiting for first move...</div>
       <section id="playerZone" class="player-zone">
         <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
           <span id="myNameLabel">TRAINER</span>
@@ -103,20 +107,33 @@
       </section>
     </main>
 
-    <footer class="footer">
+    <footer id="footerBar" class="footer">
       <button type="button" id="knockBtn" class="btn gold" disabled>🔒 Wait 1 Turn</button>
-      <button type="button" id="startMatchBtn" class="btn green">Deal Online Match</button>
+      <button type="button" id="startMatchBtn" class="btn green hidden">Deal Online Match</button>
     </footer>
   </div>
 
-  <!-- Create / Join Room Modal -->
+  <!-- Solo Setup Modal -->
+  <div id="setupModal" class="modal open">
+    <div class="modal-card">
+      <div style="font-size:18px;font-weight:900;color:#fef08a;">New Set</div>
+      <div class="diff-grid">
+        <button type="button" class="diff-btn" data-diff="easy">Easy</button>
+        <button type="button" class="diff-btn active" data-diff="normal">Normal</button>
+        <button type="button" class="diff-btn" data-diff="boss">Boss</button>
+      </div>
+      <button type="button" id="startSoloBtn" class="btn green">Start Game</button>
+    </div>
+  </div>
+
+  <!-- Online Room Modal -->
   <div id="roomModal" class="modal">
     <div class="modal-card">
-      <div id="roomModalTitle" style="font-size:17px;font-weight:900;color:#fef08a;text-align:center;">Join Online Room</div>
+      <div id="roomModalTitle" style="font-size:17px;font-weight:900;color:#fef08a;">Join Online Room</div>
       <input id="trainerInput" type="text" maxlength="16" placeholder="Your Trainer Name" />
-      <input id="codeInput" type="text" maxlength="4" placeholder="4-Letter Code (e.g. ROCKET)" style="text-transform:uppercase;" />
+      <input id="codeInput" type="text" maxlength="4" placeholder="4-Letter Code" style="text-transform:uppercase;" />
       <div id="lobbySection" class="hidden">
-        <div style="font-size:11px;font-weight:900;color:#94a3b8;">PLAYERS (<span id="lobbyCount">0</span>/8)</div>
+        <div style="font-size:11px;font-weight:900;color:#94a3b8;text-align:left;">PLAYERS (<span id="lobbyCount">0</span>/8)</div>
         <div id="lobbyList" class="lobby-list"></div>
       </div>
       <button type="button" id="confirmRoomBtn" class="btn gold">Continue</button>
@@ -125,7 +142,7 @@
     </div>
   </div>
 
-  <!-- Shop Modal (keeps your local cosmetics) -->
+  <!-- Shop Modal -->
   <div id="shopModal" class="modal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;font-weight:900;color:#fef08a;">
@@ -151,6 +168,16 @@
   <script>
     (() => {
       'use strict';
+      const $ = (id) => document.getElementById(id);
+      const SHOP_KEY = 'pokescat_celadon_shop_v1';
+      const LAST_ROOM_KEY = 'pokescat_last_room_v1';
+      const SUITS = [{ sym:'🔥', color:'#dc2626' }, { sym:'💧', color:'#2563eb' }, { sym:'🍃', color:'#16a34a' }, { sym:'⚡', color:'#d97706' }];
+      const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+      const shop = (() => {
+        try { return Object.assign({ coins:0, equipped:{ backs:'rocket', tables:'velvet', finishes:'standard', avatars:'av1' } }, JSON.parse(localStorage.getItem(SHOP_KEY) || 'null') || {}); }
+        catch (_) { return { coins:0, equipped:{ backs:'rocket', tables:'velvet', finishes:'standard', avatars:'av1' } }; }
+      })();
 
       const firebaseConfig = {
         apiKey: "AIzaSyDfh6EalEDm5H4ThkYuNLE-jGPlKzgBDb8",
@@ -162,49 +189,21 @@
         appId: "1:281311042741:web:1b30c1c38fa2103babb2fc"
       };
 
-      firebase.initializeApp(firebaseConfig);
-      const db = firebase.database();
-
-      const SHOP_KEY = 'pokescat_celadon_shop_v1';
-      const LAST_ROOM_KEY = 'pokescat_last_room_v1';
-      const SUITS = [
-        { sym: '🔥', color: '#dc2626' },
-        { sym: '💧', color: '#2563eb' },
-        { sym: '🍃', color: '#16a34a' },
-        { sym: '⚡', color: '#d97706' }
-      ];
-      const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-
-      const shop = (() => {
-        try {
-          const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
-          return Object.assign({
-            coins: 0,
-            equipped: { backs: 'rocket', tables: 'velvet', finishes: 'standard', avatars: 'av1' }
-          }, saved || {});
-        } catch (_) {
-          return { coins: 0, equipped: { backs: 'rocket', tables: 'velvet', finishes: 'standard', avatars: 'av1' } };
+      let db = null;
+      try {
+        if (window.firebase && firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_')) {
+          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+          db = app.database();
         }
-      })();
+      } catch (_) { db = null; }
 
-      const mp = {
-        mode: 'solo', // 'solo' | 'online'
-        roomCode: null,
-        playerId: null,
-        isHost: false,
-        roomRef: null,
-        state: null,
-        myHand: [],
-        pendingAction: 'draw', // 'draw' | 'discard'
-        modalMode: 'join' // 'create' | 'join'
+      const solo = {
+        difficulty: 'normal', players: [], deck: [], discard: [],
+        currentTurn: 0, phase: 'idle', knockerIndex: null, finalTurns: 0, logs: []
       };
+      const mp = { mode:'solo', roomCode:null, playerId:null, isHost:false, roomRef:null, state:null, myHand:[], modalMode:'join' };
 
-      const $ = (id) => document.getElementById(id);
-
-      function saveShop() {
-        try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {}
-      }
-
+      function saveShop() { try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {} }
       function applyShopCosmetics() {
         const tbl = shop.equipped.tables || 'velvet';
         if (tbl === 'velvet') document.body.removeAttribute('data-table');
@@ -212,355 +211,265 @@
         $('shopCoinPill').textContent = '🪙 ' + (shop.coins || 0);
         $('tableSelect').value = tbl;
         $('finishSelect').value = shop.equipped.finishes || 'standard';
-        if (mp.mode === 'online' && mp.roomCode && mp.playerId) {
-          db.ref(`rooms/${mp.roomCode}/players/${mp.playerId}`).update({
-            avatar: shop.equipped.avatars || 'av1',
-            back: shop.equipped.backs || 'rocket'
-          });
+        if (mp.mode === 'online' && db && mp.roomCode && mp.playerId) {
+          db.ref(`rooms/${mp.roomCode}/players/${mp.playerId}`).update({ avatar: shop.equipped.avatars || 'av1' }).catch(() => {});
         }
+      }
+
+      function createDeck() {
+        const deck = [];
+        for (let s = 0; s < 4; s++) for (const rank of RANKS) {
+          deck.push({ rank, suitIdx:s, value: rank === 'A' ? 11 : (['10','J','Q','K'].includes(rank) ? 10 : parseInt(rank, 10)) });
+        }
+        for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+        return deck;
+      }
+
+      function evalHand(cards) {
+        if (!cards || !cards.length) return { score:0, label:'0' };
+        if (cards.length === 3 && cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) return { score:30.5, label:`30.5 (3×${cards[0].rank})` };
+        const sums = [0,0,0,0];
+        for (const c of cards) sums[c.suitIdx] += c.value;
+        let best = 0, idx = 0;
+        for (let s = 0; s < 4; s++) if (sums[s] > best) { best = sums[s]; idx = s; }
+        return { score:best, label:`${best} ${SUITS[idx].sym}` };
+      }
+
+      function renderCardFace(card, idx) {
+        const fin = shop.equipped.finishes || 'standard';
+        const finCls = fin !== 'standard' ? `finish-${fin}` : '';
+        return `<div class="card ${finCls}" data-idx="${idx}" style="color:${SUITS[card.suitIdx].color};"><div style="font-size:18px;">${card.rank}</div><div style="font-size:18px;">${SUITS[card.suitIdx].sym}</div></div>`;
+      }
+
+      function logSolo(msg) { solo.logs.unshift(msg); if (solo.logs.length > 20) solo.logs.pop(); }
+
+      function startSoloMatch() {
+        mp.mode = 'solo';
+        $('roomBadge').classList.add('hidden');
+        $('footerBar').classList.remove('mp-active');
+        $('startMatchBtn').classList.add('hidden');
+        $('opponentsGrid').classList.remove('mp-8');
+        solo.players = [
+          { name:'TRAINER', isHuman:true, coins:4, hand:[], turns:0 },
+          { name:'JESSIE', isHuman:false, coins:4, hand:[], turns:0 },
+          { name:'JAMES', isHuman:false, coins:4, hand:[], turns:0 },
+          { name:'GIOVANNI', isHuman:false, coins:4, hand:[], turns:0 }
+        ];
+        solo.deck = createDeck();
+        solo.discard = [solo.deck.pop()];
+        for (let r = 0; r < 3; r++) for (const p of solo.players) p.hand.push(solo.deck.pop());
+        solo.currentTurn = 0;
+        solo.phase = 'draw';
+        solo.knockerIndex = null;
+        solo.finalTurns = 0;
+        solo.logs = ['Solo set started! Draw from Deck or Discard.'];
+        renderSolo();
+      }
+
+      function renderSolo() {
+        $('deckLabel').textContent = 'Deck: ' + solo.deck.length;
+        $('opponentsGrid').innerHTML = solo.players.slice(1).map((p, i) =>
+          `<div class="opp-card ${solo.currentTurn === i + 1 ? 'active' : ''}"><strong>${p.name}</strong><div>🪙 ${p.coins} • ${p.hand.length} cards</div></div>`
+        ).join('');
+        const top = solo.discard[solo.discard.length - 1];
+        $('discardPile').textContent = top ? `${top.rank}${SUITS[top.suitIdx].sym}` : '—';
+        $('discardPile').style.color = top ? SUITS[top.suitIdx].color : '#111';
+        const me = solo.players[0];
+        $('myNameLabel').textContent = me.name;
+        $('myScoreLabel').textContent = evalHand(me.hand).label;
+        $('playerCards').innerHTML = me.hand.map((c, i) => renderCardFace(c, i)).join('');
+        $('playerZone').classList.toggle('active', solo.currentTurn === 0);
+        const canKnock = solo.currentTurn === 0 && solo.phase === 'draw' && solo.knockerIndex === null && me.turns >= 1;
+        $('knockBtn').disabled = !canKnock;
+        $('knockBtn').textContent = me.turns < 1 ? '🔒 Wait 1 Turn' : '✊ Knock';
+        $('promptPill').textContent = solo.phase === 'discard' ? 'Tap 1 card in your hand to discard.' : (solo.currentTurn === 0 ? "TRAINER's turn! Draw or Knock." : `${solo.players[solo.currentTurn].name}'s turn...`);
+        $('logBox').innerHTML = solo.logs.map((l) => `<div>${l}</div>`).join('');
+      }
+
+      function advanceSoloTurn() {
+        if (solo.knockerIndex !== null) {
+          solo.finalTurns -= 1;
+          if (solo.finalTurns <= 0) {
+            const scores = solo.players.map((p) => `${p.name}: ${evalHand(p.hand).label}`).join(' | ');
+            logSolo('Showdown — ' + scores);
+            solo.phase = 'done';
+            renderSolo();
+            return;
+          }
+        }
+        solo.currentTurn = (solo.currentTurn + 1) % solo.players.length;
+        const p = solo.players[solo.currentTurn];
+        if (p.isHuman) { solo.phase = 'draw'; renderSolo(); return; }
+        solo.phase = 'cpu';
+        renderSolo();
+        setTimeout(() => {
+          const drawCard = solo.deck.pop() || solo.discard.pop();
+          if (drawCard) p.hand.push(drawCard);
+          let bestDrop = 0, bestScore = -1;
+          for (let i = 0; i < p.hand.length; i++) {
+            const sc = evalHand(p.hand.filter((_, j) => j !== i)).score;
+            if (sc > bestScore) { bestScore = sc; bestDrop = i; }
+          }
+          const [disc] = p.hand.splice(bestDrop, 1);
+          if (disc) solo.discard.push(disc);
+          p.turns += 1;
+          logSolo(`${p.name} drew & discarded ${disc ? disc.rank + SUITS[disc.suitIdx].sym : ''}.`);
+          if (solo.knockerIndex === null && p.turns >= 1 && evalHand(p.hand).score >= 27) {
+            solo.knockerIndex = solo.currentTurn;
+            solo.finalTurns = solo.players.length - 1;
+            logSolo(`✊ ${p.name} KNOCKED!`);
+          }
+          advanceSoloTurn();
+        }, 450);
       }
 
       function getPlayerId(code) {
         const k = `pokescat_pid_${code}`;
         let id = localStorage.getItem(k);
-        if (!id) {
-          id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
-          localStorage.setItem(k, id);
-        }
+        if (!id) { id = String(Date.now()) + Math.random().toString(36).slice(2); localStorage.setItem(k, id); }
         return id;
       }
-
       function makeCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
       }
 
-      function createDeck() {
-        const deck = [];
-        for (let s = 0; s < 4; s++) {
-          for (const rank of RANKS) {
-            const value = rank === 'A' ? 11 : (['10','J','Q','K'].includes(rank) ? 10 : parseInt(rank, 10));
-            deck.push({ rank, suitIdx: s, value });
-          }
-        }
-        for (let i = deck.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [deck[i], deck[j]] = [deck[j], deck[i]];
-        }
-        return deck;
-      }
-
-      function evalHand(cards) {
-        if (!cards || !cards.length) return { score: 0, label: '0' };
-        if (cards.length === 3 && cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank) {
-          return { score: 30.5, label: `30.5 (3×${cards[0].rank})` };
-        }
-        const sums = [0, 0, 0, 0];
-        for (const c of cards) sums[c.suitIdx] += c.value;
-        let best = 0, bestIdx = 0;
-        for (let s = 0; s < 4; s++) if (sums[s] > best) { best = sums[s]; bestIdx = s; }
-        return { score: best, label: `${best} ${SUITS[bestIdx].sym}` };
-      }
-
-      function bindPresence(code, pid) {
-        const connRef = db.ref(`rooms/${code}/players/${pid}/connected`);
-        db.ref('.info/connected').on('value', (snap) => {
-          if (snap.val() === true) {
-            connRef.onDisconnect().set(false);
-            connRef.set(true);
-          }
-        });
-      }
-
-      async function enterRoom(mode, codeInput, trainerName) {
+      async function enterOnlineRoom(mode, codeInput, trainerName) {
+        if (!db) { alert('Firebase is not configured/reachable; Solo CPU still works.'); return; }
         const name = (trainerName || 'TRAINER').trim().slice(0, 16) || 'TRAINER';
         const code = mode === 'create' ? makeCode() : (codeInput || '').trim().toUpperCase();
-        if (!code || code.length < 4) { alert('Enter a 4-letter room code.'); return; }
-
+        if (code.length !== 4) { alert('Enter a 4-letter room code.'); return; }
         const pid = getPlayerId(code);
         const roomRef = db.ref(`rooms/${code}`);
 
         if (mode === 'create') {
           await roomRef.set({
-            meta: { hostId: pid, maxPlayers: 8, status: 'lobby', createdAt: firebase.database.ServerValue.TIMESTAMP },
-            public: { turnOrder: [pid], turnIndex: 0, round: 1, knockerId: null, firstTurnDone: false, discard: [], deckCount: 0, log: [`${name} created room ${code}.`] },
-            players: { [pid]: { name, connected: true, coins: 4, honor: true, turnsTaken: 0, avatar: shop.equipped.avatars || 'av1' } }
+            meta: { hostId: pid, maxPlayers: 8, status: 'lobby' },
+            public: { turnOrder:[pid], turnIndex:0, knockerId:null, firstTurnDone:false, discard:[], deckCount:0, log:[`${name} created room ${code}.`] },
+            players: { [pid]: { name, connected:true, coins:4, turnsTaken:0 } }
           });
         } else {
           const snap = await roomRef.get();
           if (!snap.exists()) { alert('Room not found.'); return; }
           const data = snap.val();
           const players = data.players || {};
-          const existing = !!players[pid];
-          if (!existing && Object.keys(players).length >= 8) { alert('Room is full (8/8).'); return; }
-          await roomRef.child(`players/${pid}`).update({
-            name, connected: true, avatar: shop.equipped.avatars || 'av1',
-            ...(existing ? {} : { coins: 4, honor: true, turnsTaken: 0 })
-          });
-          if (!existing) {
-            const order = Array.from(new Set([...(data.public?.turnOrder || []), pid]));
-            await roomRef.child('public/turnOrder').set(order);
-          }
+          if (!players[pid] && Object.keys(players).length >= 8) { alert('Room is full (8/8).'); return; }
+          await roomRef.child(`players/${pid}`).update({ name, connected:true, ...(players[pid] ? {} : { coins:4, turnsTaken:0 }) });
+          const order = Array.from(new Set([...(data.public?.turnOrder || []), pid]));
+          await roomRef.child('public/turnOrder').set(order);
         }
 
         localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ code, name }));
-        attachRoomListeners(code, pid, name);
-      }
-
-      function attachRoomListeners(code, pid, name) {
-        if (mp.roomRef) mp.roomRef.off();
-        mp.mode = 'online';
-        mp.roomCode = code;
-        mp.playerId = pid;
-        mp.roomRef = db.ref(`rooms/${code}`);
-        bindPresence(code, pid);
-
-        $('roomBadge').textContent = `ROOM ${code}`;
-        $('roomBadge').classList.remove('hidden');
+        mp.mode = 'online'; mp.roomCode = code; mp.playerId = pid; mp.roomRef = roomRef;
+        $('roomBadge').textContent = `ROOM ${code}`; $('roomBadge').classList.remove('hidden');
+        $('footerBar').classList.add('mp-active'); $('opponentsGrid').classList.add('mp-8');
         $('myNameLabel').textContent = name;
 
-        mp.roomRef.on('value', (snap) => {
-          const room = snap.val();
-          if (!room) return;
-          mp.state = room;
-          mp.isHost = room.meta?.hostId === pid;
-          renderLobby(room);
-          renderOnlineTable(room);
+        roomRef.off();
+        roomRef.on('value', (snap) => {
+          const room = snap.val(); if (!room) return;
+          mp.state = room; mp.isHost = room.meta?.hostId === pid;
+          $('startMatchBtn').classList.toggle('hidden', !mp.isHost);
+          $('startFromLobbyBtn').classList.toggle('hidden', !mp.isHost);
+          const pub = room.public || {}, players = room.players || {}, order = pub.turnOrder || [];
+          $('lobbyCount').textContent = String(order.length);
+          $('lobbyList').innerHTML = order.map((id, i) => `<div class="lobby-row"><span>${i + 1}. ${players[id]?.name || 'Trainer'}</span><span>${id === room.meta?.hostId ? 'HOST' : 'OK'}</span></div>`).join('');
+          const activePid = order[pub.turnIndex || 0];
+          $('deckLabel').textContent = 'Deck: ' + (pub.deckCount ?? 0);
+          $('opponentsGrid').innerHTML = order.filter((id) => id !== pid).map((id) => `<div class="opp-card ${id === activePid ? 'active' : ''}"><strong>${players[id]?.name || 'Trainer'}</strong><div>🪙 ${players[id]?.coins ?? 4}</div></div>`).join('');
+          const top = (pub.discard || []).slice(-1)[0];
+          $('discardPile').textContent = top ? `${top.rank}${SUITS[top.suitIdx].sym}` : '—';
+          $('playerZone').classList.toggle('active', activePid === pid);
+          $('promptPill').textContent = activePid === pid ? 'Your online turn!' : `Waiting for ${players[activePid]?.name || 'host'}...`;
+          $('knockBtn').disabled = !(activePid === pid && pub.firstTurnDone && !pub.knockerId);
+          $('logBox').innerHTML = (pub.log || []).slice().reverse().map((l) => `<div>${l}</div>`).join('');
         });
-
-        mp.roomRef.child(`hands/${pid}`).on('value', (snap) => {
+        roomRef.child(`hands/${pid}`).on('value', (snap) => {
           mp.myHand = snap.val() || [];
-          renderMyHand();
-        });
-
-        if (mp.isHost) {
-          listenHostActions(code);
-        }
-      }
-
-      function listenHostActions(code) {
-        const actionsRef = db.ref(`rooms/${code}/actions`);
-        actionsRef.off();
-        actionsRef.on('child_added', async (snap) => {
-          const act = snap.val();
-          if (!act || !mp.state) return;
-          const room = mp.state;
-          const pub = room.public || {};
-          const order = pub.turnOrder || [];
-          const currentPid = order[pub.turnIndex || 0];
-          if (act.playerId !== currentPid) { await snap.ref.remove(); return; }
-
-          const deckSnap = await db.ref(`rooms/${code}/privateDeck`).get();
-          let deck = deckSnap.val() || [];
-          const discard = (pub.discard || []).slice();
-          const handRef = db.ref(`rooms/${code}/hands/${act.playerId}`);
-          let hand = (await handRef.get()).val() || [];
-          const log = (pub.log || []).slice(-14);
-
-          if (act.type === 'DRAW_DECK') {
-            if (!deck.length && discard.length > 1) {
-              const top = discard.pop();
-              deck = discard.splice(0);
-              discard.push(top);
-            }
-            const card = deck.pop();
-            if (card) hand.push(card);
-            log.push(`${room.players[act.playerId]?.name || 'Player'} drew from deck.`);
-            await db.ref(`rooms/${code}/privateDeck`).set(deck);
-            await handRef.set(hand);
-            await db.ref(`rooms/${code}/public`).update({ discard, deckCount: deck.length, log });
-          } else if (act.type === 'DRAW_DISCARD') {
-            const card = discard.pop();
-            if (card) hand.push(card);
-            log.push(`${room.players[act.playerId]?.name || 'Player'} took discard.`);
-            await handRef.set(hand);
-            await db.ref(`rooms/${code}/public`).update({ discard, log });
-          } else if (act.type === 'DISCARD') {
-            const idx = act.payload?.cardIndex;
-            if (typeof idx === 'number' && hand[idx]) {
-              const [disc] = hand.splice(idx, 1);
-              discard.push(disc);
-              const turnsTaken = (room.players[act.playerId]?.turnsTaken || 0) + 1;
-              await room.players && db.ref(`rooms/${code}/players/${act.playerId}/turnsTaken`).set(turnsTaken);
-              await handRef.set(hand);
-              const nextIndex = ((pub.turnIndex || 0) + 1) % order.length;
-              log.push(`${room.players[act.playerId]?.name || 'Player'} discarded ${disc.rank}${SUITS[disc.suitIdx].sym}.`);
-              await db.ref(`rooms/${code}/public`).update({
-                discard,
-                turnIndex: nextIndex,
-                firstTurnDone: pub.firstTurnDone || turnsTaken >= 1,
-                log
-              });
-            }
-          } else if (act.type === 'KNOCK') {
-            if (pub.firstTurnDone && !pub.knockerId) {
-              log.push(`✊ ${room.players[act.playerId]?.name || 'Player'} KNOCKED!`);
-              await db.ref(`rooms/${code}/public`).update({ knockerId: act.playerId, log });
-            }
-          }
-
-          await snap.ref.remove();
+          $('myScoreLabel').textContent = evalHand(mp.myHand).label;
+          $('playerCards').innerHTML = mp.myHand.map((c, i) => renderCardFace(c, i)).join('');
         });
       }
 
-      async function hostDealMatch() {
+      async function hostDealOnline() {
         if (!mp.isHost || !mp.roomCode || !mp.state) return;
-        const code = mp.roomCode;
         const order = (mp.state.public?.turnOrder || []).slice(0, 8);
-        const deck = createDeck();
-        const hands = {};
-        for (const pid of order) {
-          hands[pid] = [deck.pop(), deck.pop(), deck.pop()];
-          await db.ref(`rooms/${code}/players/${pid}/turnsTaken`).set(0);
-        }
+        const deck = createDeck(), hands = {};
+        for (const pid of order) hands[pid] = [deck.pop(), deck.pop(), deck.pop()];
         const firstDiscard = [deck.pop()];
-        await db.ref(`rooms/${code}/hands`).set(hands);
-        await db.ref(`rooms/${code}/privateDeck`).set(deck);
-        await db.ref(`rooms/${code}/public`).set({
-          turnOrder: order,
-          turnIndex: 0,
-          round: (mp.state.public?.round || 0) + 1,
-          knockerId: null,
-          firstTurnDone: false,
-          discard: firstDiscard,
-          deckCount: deck.length,
-          log: ['Match dealt! First turn cannot knock.']
-        });
-        await db.ref(`rooms/${code}/meta/status`).set('playing');
-        listenHostActions(code);
+        await db.ref(`rooms/${mp.roomCode}/hands`).set(hands);
+        await db.ref(`rooms/${mp.roomCode}/privateDeck`).set(deck);
+        await db.ref(`rooms/${mp.roomCode}/public`).update({ turnOrder:order, turnIndex:0, knockerId:null, firstTurnDone:false, discard:firstDiscard, deckCount:deck.length, log:['Online match dealt!'] });
         $('roomModal').classList.remove('open');
       }
 
-      function renderLobby(room) {
-        const players = room.players || {};
-        const order = room.public?.turnOrder || Object.keys(players);
-        $('lobbyCount').textContent = String(order.length);
-        $('lobbyList').innerHTML = order.map((pid, i) => {
-          const p = players[pid] || { name: 'Trainer', connected: false };
-          const tag = pid === room.meta?.hostId ? 'HOST' : (p.connected ? 'ONLINE' : 'OFFLINE');
-          return `<div class="lobby-row"><span>${i + 1}. ${p.name}</span><span>${tag}</span></div>`;
-        }).join('');
-        $('startFromLobbyBtn').classList.toggle('hidden', !mp.isHost);
-      }
+      // Events
+      $('enterSoloBtn').addEventListener('click', () => { $('homeSplash').classList.add('leaving'); setTimeout(() => { $('homeSplash').style.display = 'none'; }, 300); });
+      $('homeBtn').addEventListener('click', () => { $('homeSplash').style.display = 'flex'; $('homeSplash').classList.remove('leaving'); });
+      document.querySelectorAll('.diff-btn').forEach((b) => b.addEventListener('click', () => {
+        solo.difficulty = b.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach((x) => x.classList.toggle('active', x === b));
+      }));
+      $('startSoloBtn').addEventListener('click', () => { $('setupModal').classList.remove('open'); startSoloMatch(); });
 
-      function renderOnlineTable(room) {
-        const pub = room.public || {};
-        const players = room.players || {};
-        const order = pub.turnOrder || [];
-        const activePid = order[pub.turnIndex || 0];
-        const isMyTurn = activePid === mp.playerId;
-
-        const opps = order.filter((pid) => pid !== mp.playerId);
-        $('opponentsGrid').innerHTML = opps.map((pid) => {
-          const p = players[pid] || { name: 'Trainer', coins: 4 };
-          return `<div class="opp-card ${pid === activePid ? 'active' : ''}">
-            <div style="font-weight:900;color:#fca5a5;">${p.name}</div>
-            <div>🪙 ${p.coins ?? 4} ${pid === pub.knockerId ? '✊' : ''}</div>
-          </div>`;
-        }).join('');
-
-        const discard = pub.discard || [];
-        const top = discard[discard.length - 1];
-        $('discardPile').textContent = top ? `${top.rank}${SUITS[top.suitIdx].sym}` : '—';
-        if (top) $('discardPile').style.color = SUITS[top.suitIdx].color;
-
-        $('playerZone').classList.toggle('active', isMyTurn);
-        $('promptPill').textContent = pub.knockerId
-          ? `✊ ${players[pub.knockerId]?.name || 'Someone'} knocked! Finish turns.`
-          : (isMyTurn ? 'Your turn! Draw from Deck or Discard, then tap a card to discard.' : `Waiting for ${players[activePid]?.name || 'opponent'}...`);
-
-        const me = players[mp.playerId] || {};
-        const canKnock = isMyTurn && !pub.knockerId && pub.firstTurnDone && (me.turnsTaken || 0) >= 1;
-        $('knockBtn').disabled = !canKnock;
-        $('knockBtn').textContent = !pub.firstTurnDone ? '🔒 Wait 1 Turn' : '✊ Knock';
-        $('startMatchBtn').classList.toggle('hidden', !mp.isHost);
-        $('logBox').innerHTML = (pub.log || []).slice().reverse().map((l) => `<div>${l}</div>`).join('');
-      }
-
-      function renderMyHand() {
-        const fin = shop.equipped.finishes || 'standard';
-        const finCls = fin !== 'standard' ? `finish-${fin}` : '';
-        const ev = evalHand(mp.myHand);
-        $('myScoreLabel').textContent = ev.label;
-        $('playerCards').innerHTML = mp.myHand.map((c, idx) =>
-          `<div class="card ${finCls}" data-idx="${idx}" style="color:${SUITS[c.suitIdx].color};">
-            <div style="font-size:18px;">${c.rank}</div>
-            <div style="font-size:18px;">${SUITS[c.suitIdx].sym}</div>
-          </div>`
-        ).join('');
-      }
-
-      function sendMpAction(type, payload = {}) {
-        if (mp.mode !== 'online' || !mp.roomCode || !mp.playerId) return;
-        db.ref(`rooms/${mp.roomCode}/actions`).push({
-          playerId: mp.playerId, type, payload, ts: firebase.database.ServerValue.TIMESTAMP
-        });
-      }
-
-      // UI Wiring
-      $('enterSoloBtn').addEventListener('click', () => {
-        mp.mode = 'solo';
-        $('homeSplash').classList.add('leaving');
-        setTimeout(() => { $('homeSplash').style.display = 'none'; }, 300);
+      $('deckPile').addEventListener('click', () => {
+        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw') {
+          const c = solo.deck.pop(); if (c) solo.players[0].hand.push(c);
+          solo.phase = 'discard'; logSolo('TRAINER drew from Deck.'); renderSolo();
+        } else if (mp.mode === 'online' && db) {
+          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DRAW_DECK' });
+        }
       });
-      $('homeBtn').addEventListener('click', () => {
-        $('homeSplash').style.display = 'flex';
-        $('homeSplash').classList.remove('leaving');
+      $('discardPile').addEventListener('click', () => {
+        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw' && solo.discard.length) {
+          solo.players[0].hand.push(solo.discard.pop()); solo.phase = 'discard'; logSolo('TRAINER took Discard.'); renderSolo();
+        } else if (mp.mode === 'online' && db) {
+          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DRAW_DISCARD' });
+        }
       });
-      $('openCreateBtn').addEventListener('click', () => {
-        mp.modalMode = 'create';
-        $('roomModalTitle').textContent = 'Create 8-Player Room';
-        $('codeInput').classList.add('hidden');
-        $('confirmRoomBtn').textContent = 'Create Room';
-        $('lobbySection').classList.add('hidden');
-        $('roomModal').classList.add('open');
-      });
-      $('openJoinBtn').addEventListener('click', () => {
-        mp.modalMode = 'join';
-        $('roomModalTitle').textContent = 'Join Online Room';
-        $('codeInput').classList.remove('hidden');
-        $('confirmRoomBtn').textContent = 'Join Room';
-        $('lobbySection').classList.add('hidden');
-        $('roomModal').classList.add('open');
-      });
-      $('closeRoomModalBtn').addEventListener('click', () => $('roomModal').classList.remove('open'));
-      $('confirmRoomBtn').addEventListener('click', async () => {
-        await enterRoom(mp.modalMode, $('codeInput').value, $('trainerInput').value);
-        $('lobbySection').classList.remove('hidden');
-        $('homeSplash').style.display = 'none';
-      });
-      $('startFromLobbyBtn').addEventListener('click', hostDealMatch);
-      $('startMatchBtn').addEventListener('click', hostDealMatch);
-
-      $('deckPile').addEventListener('click', () => sendMpAction('DRAW_DECK'));
-      $('discardPile').addEventListener('click', () => sendMpAction('DRAW_DISCARD'));
       $('playerCards').addEventListener('click', (e) => {
-        const card = e.target.closest('.card[data-idx]');
-        if (card) sendMpAction('DISCARD', { cardIndex: parseInt(card.dataset.idx, 10) });
+        const card = e.target.closest('.card[data-idx]'); if (!card) return;
+        const idx = parseInt(card.dataset.idx, 10);
+        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'discard') {
+          const [disc] = solo.players[0].hand.splice(idx, 1);
+          if (disc) solo.discard.push(disc);
+          solo.players[0].turns += 1;
+          logSolo(`TRAINER discarded ${disc.rank}${SUITS[disc.suitIdx].sym}.`);
+          advanceSoloTurn();
+        } else if (mp.mode === 'online' && db) {
+          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'DISCARD', payload:{ cardIndex:idx } });
+        }
       });
-      $('knockBtn').addEventListener('click', () => sendMpAction('KNOCK'));
+      $('knockBtn').addEventListener('click', () => {
+        if (mp.mode === 'solo' && solo.currentTurn === 0 && solo.phase === 'draw' && solo.knockerIndex === null && solo.players[0].turns >= 1) {
+          solo.knockerIndex = 0; solo.finalTurns = solo.players.length - 1; logSolo('✊ TRAINER KNOCKED!'); advanceSoloTurn();
+        } else if (mp.mode === 'online' && db) {
+          db.ref(`rooms/${mp.roomCode}/actions`).push({ playerId:mp.playerId, type:'KNOCK' });
+        }
+      });
+
+      $('openCreateBtn').addEventListener('click', () => { mp.modalMode = 'create'; $('roomModalTitle').textContent = 'Create 8-Player Room'; $('codeInput').classList.add('hidden'); $('lobbySection').classList.add('hidden'); $('roomModal').classList.add('open'); });
+      $('openJoinBtn').addEventListener('click', () => { mp.modalMode = 'join'; $('roomModalTitle').textContent = 'Join Online Room'; $('codeInput').classList.remove('hidden'); $('lobbySection').classList.add('hidden'); $('roomModal').classList.add('open'); });
+      $('closeRoomModalBtn').addEventListener('click', () => $('roomModal').classList.remove('open'));
+      $('confirmRoomBtn').addEventListener('click', async () => { await enterOnlineRoom(mp.modalMode, $('codeInput').value, $('trainerInput').value); $('lobbySection').classList.remove('hidden'); $('homeSplash').style.display = 'none'; });
+      $('startFromLobbyBtn').addEventListener('click', hostDealOnline);
+      $('startMatchBtn').addEventListener('click', hostDealOnline);
 
       $('shopOpenBtn').addEventListener('click', () => { applyShopCosmetics(); $('shopModal').classList.add('open'); });
       $('closeShopModalBtn').addEventListener('click', () => {
-        shop.equipped.tables = $('tableSelect').value;
-        shop.equipped.finishes = $('finishSelect').value;
-        saveShop();
-        applyShopCosmetics();
-        renderMyHand();
-        $('shopModal').classList.remove('open');
+        shop.equipped.tables = $('tableSelect').value; shop.equipped.finishes = $('finishSelect').value;
+        saveShop(); applyShopCosmetics(); if (mp.mode === 'solo') renderSolo(); $('shopModal').classList.remove('open');
       });
 
       const lastRoom = (() => { try { return JSON.parse(localStorage.getItem(LAST_ROOM_KEY) || 'null'); } catch (_) { return null; } })();
-      if (lastRoom?.code) {
+      if (lastRoom?.code && db) {
         $('reconnectBannerBtn').textContent = `Reconnect to ${lastRoom.code}`;
         $('reconnectBannerBtn').classList.remove('hidden');
-        $('reconnectBannerBtn').addEventListener('click', async () => {
-          await enterRoom('join', lastRoom.code, lastRoom.name);
-          $('homeSplash').style.display = 'none';
-        });
+        $('reconnectBannerBtn').addEventListener('click', async () => { await enterOnlineRoom('join', lastRoom.code, lastRoom.name); $('homeSplash').style.display = 'none'; });
       }
 
       applyShopCosmetics();
+      startSoloMatch();
     })();
   </script>
 </body>
