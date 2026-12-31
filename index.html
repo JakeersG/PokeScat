@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>PokéScat: Celadon Casino</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23090a0d' stroke='%23ef4444' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-size='38' font-weight='900' fill='%23ff4d4d'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg-outer: #07080c;
@@ -806,6 +807,10 @@
       function schedule(fn, ms) { const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms); timers.push(id); return id; }
       function clearTimers() { for (const id of timers) clearTimeout(id); timers = []; }
       function clearKnockConfirm() { state.knockConfirm = false; if (knockResetTimer) { clearTimeout(knockResetTimer); knockResetTimer = null; } }
+      /* Haptics ONLY on key game events (never on normal draws or face cards) */
+      function haptic(pattern) {
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
+      }
 
       function loadShop() {
         try {
@@ -1080,8 +1085,8 @@
       function handleScatBlitz(winnerIdx) {
         const w = state.players[winnerIdx]; state.revealAll = true; state.phase = 'showdown'; state.busy = true;
         addLog('⚡ ' + w.name + ' hit 31 SCAT BLITZ!', 'scat'); render();
-        if (w.isHuman) { AudioFX.megaScat(); flashEdge('bj'); triggerShinyScatFX(); }
-        else { AudioFX.ambush(); flashEdge('ambush'); shakeScreen(); triggerCoinPop('TEAM ROCKET SCAT! (' + w.name + ')', 'ambush'); }
+        if (w.isHuman) { AudioFX.megaScat(); haptic([50, 30, 50, 30, 100]); flashEdge('bj'); triggerShinyScatFX(); }
+        else { AudioFX.ambush(); haptic([60, 30, 60]); flashEdge('ambush'); shakeScreen(); triggerCoinPop('TEAM ROCKET SCAT! (' + w.name + ')', 'ambush'); }
         schedule(() => {
           const results = [];
           state.players.forEach((p, i) => {
@@ -1104,7 +1109,7 @@
         state.justDrawn = true;
         const next = bestThreeCardInfo(me.hand).ev.score;
         if (next > prev) {
-          AudioFX.improve(); triggerCoinPop('+' + (next - prev) + ' PTS!', 'win');
+          AudioFX.improve(); haptic(20); triggerCoinPop('+' + (next - prev) + ' PTS!', 'win');
           const sp = el('playerScore'); if (sp) { sp.classList.remove('score-pop'); void sp.offsetWidth; sp.classList.add('score-pop'); }
         } else AudioFX.card();
         state.phase = 'discard';
@@ -1133,7 +1138,7 @@
       }
       function triggerKnock(idx) {
         clearKnockConfirm(); state.knockerIndex = idx; state.finalTurnsRemaining = getAliveIndices().length - 1; state.busy = true;
-        AudioFX.knock(); shakeScreen(); flashEdge('lose');
+        AudioFX.knock(); haptic([35, 30, 50]); shakeScreen(); flashEdge('lose');
         addLog('✊ ' + state.players[idx].name + ' KNOCKED!', 'knock'); render();
         schedule(() => { state.busy = false; advanceTurn(true); }, 600);
       }
@@ -1148,6 +1153,7 @@
         const next = state.players[state.currentTurn];
         if (next.isHuman) {
           state.phase = 'draw';
+          if (state.knockerIndex !== null && state.knockerIndex !== 0) haptic([40, 25, 40]);
           setPrompt(state.knockerIndex !== null ? "TRAINER's FINAL TURN! Draw & discard!" : "TRAINER's turn! Draw or Knock.");
           render();
         } else { state.phase = 'cpu'; setPrompt(next.name + ' is thinking...'); render(); schedule(runCpuTurn, 580); }
@@ -1157,19 +1163,56 @@
         if (state.phase !== 'cpu') return;
         const idx = state.currentTurn, cpu = state.players[idx]; if (!cpu || cpu.eliminated) { advanceTurn(false); return; }
         const ev = evalHand(cpu.hand), d = state.difficulty;
-        if (state.knockerIndex === null && cpu.turnsTaken >= 1) {
-          if ((d === 'easy' && ev.score >= 22 && Math.random() < 0.25) || (d === 'normal' && ev.score >= 28) || (d === 'boss' && ev.score >= 29)) { triggerKnock(idx); return; }
+        const isFinalTurn = state.knockerIndex !== null;
+
+        // 1. Knock decision (distinct thresholds per difficulty + late-round pressure on Boss)
+        if (!isFinalTurn && cpu.turnsTaken >= 1) {
+          const someoneLow = getAliveIndices().some(i => i !== idx && state.players[i].coins <= 1);
+          const shouldKnock =
+            (d === 'easy' && ev.score >= 22 && Math.random() < 0.28) ||
+            (d === 'normal' && (ev.score >= 28 || (ev.score >= 26 && Math.random() < 0.5))) ||
+            (d === 'boss' && (
+              ev.score >= 29 ||
+              (ev.score >= 27 && Math.random() < 0.7) ||
+              (ev.score >= 25 && (state.turnRound >= 3 || someoneLow))
+            ));
+          if (shouldKnock) { triggerKnock(idx); return; }
         }
+
+        // 2. Draw decision (Easy occasionally skips good discards; Boss also grabs 30.5 Trips setups & blocks high cards)
         const top = state.discard[state.discard.length - 1];
-        const takeDiscard = top && findBestDiscard(cpu.hand.concat([top])).best > ev.score;
+        let takeDiscard = false;
+        if (top) {
+          const test = findBestDiscard(cpu.hand.concat([top])).best;
+          if (isFinalTurn) {
+            takeDiscard = test > ev.score;
+          } else if (d === 'easy') {
+            takeDiscard = test > ev.score ? Math.random() < 0.6 : Math.random() < 0.12;
+          } else if (d === 'normal') {
+            takeDiscard = test > ev.score;
+          } else {
+            takeDiscard = test > ev.score || test >= 30.5;
+          }
+        }
+
         const drawn = takeDiscard ? state.discard.pop() : (ensureDeck(), state.deck.pop());
-        if (drawn) cpu.hand.push(drawn); AudioFX.card(); render();
+        if (drawn) cpu.hand.push(drawn);
+        AudioFX.card();
+        render();
+
+        // 3. Discard decision (Easy occasionally discards suboptimally; Boss never throws away its best 3-card value)
         schedule(() => {
-          const [disc] = cpu.hand.splice(findBestDiscard(cpu.hand).idx, 1);
-          state.discard.push(disc); cpu.turnsTaken += 1;
+          let discIdx = findBestDiscard(cpu.hand).idx;
+          if (d === 'easy' && !isFinalTurn && Math.random() < 0.25) {
+            discIdx = Math.floor(Math.random() * cpu.hand.length);
+          }
+          const [disc] = cpu.hand.splice(discIdx, 1);
+          state.discard.push(disc);
+          cpu.turnsTaken += 1;
           addLog(cpu.name + (takeDiscard ? ' took ' : ' drew, discarded ') + cardLabel(disc));
           if (evalHand(cpu.hand).score === 31) { handleScatBlitz(idx); return; }
-          render(); schedule(() => advanceTurn(false), 420);
+          render();
+          schedule(() => advanceTurn(false), 420);
         }, 460);
       }
       function applyPenalty(player, amount) {
@@ -1236,7 +1279,7 @@
         el('goSub').textContent = (champ.isHuman ? 'TRAINER conquered Celadon Casino!' : 'Team Rocket took the set.') + prizeMsg;
         el('gameOverCard').className = 'modal-card' + (champ.isHuman ? '' : ' danger');
         el('goGrid').innerHTML = results.length ? buildShowdownHTML(results) : '';
-        if (champ.isHuman) startChampionStarfall();
+        if (champ.isHuman) { startChampionStarfall(); haptic([50, 30, 80]); }
         updateDifficultyUI(); el('gameOverModal').classList.add('open'); state.phase = 'gameover'; render();
       }
 
