@@ -543,6 +543,52 @@
       100% { transform: translate(-50%, -110%) scale(1); opacity: 0; }
     }
 
+    /* Champion Starfall Victory Animation (Option 3 - Continuous Falling Stars) */
+    .fall-star {
+      position: absolute; top: -40px;
+      width: var(--sz, 22px); height: var(--sz, 22px);
+      pointer-events: none;
+      filter: drop-shadow(0 0 10px var(--glow, #fef08a));
+      animation: champStarFall var(--dur, 1.8s) linear forwards;
+    }
+    @keyframes champStarFall {
+      0% { transform: translateY(0) rotate(0deg) scale(0.92); opacity: 0; }
+      12% { opacity: 1; }
+      88% { opacity: 1; }
+      100% { transform: translateY(115vh) rotate(320deg) scale(0.55); opacity: 0; }
+    }
+    .champ-ring-wave {
+      position: absolute; left: 50%; top: 44%; width: 70px; height: 70px; border-radius: 50%;
+      border: 4px solid var(--rc, #facc15);
+      box-shadow: 0 0 32px var(--rc, #facc15);
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: mbRingExpand 0.95s ease-out var(--rdelay, 0s) forwards;
+    }
+    .champ-trophy-pop {
+      position: absolute; left: 50%; top: 44%;
+      transform: translate(-50%, -50%) scale(0.2);
+      width: 122px; height: 122px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fffbeb, #facc15 58%, #b45309);
+      border: 4px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 58px;
+      box-shadow: 0 0 64px rgba(250, 204, 21, 0.98);
+      animation: shinyCrownPop 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .champ-banner {
+      position: absolute; left: 50%; top: 59%;
+      transform: translate(-50%, -50%);
+      padding: 8px 22px; border-radius: 9999px;
+      background: linear-gradient(135deg, #fef08a, #facc15 55%, #d97706);
+      color: #111; border: 2px solid #fff;
+      font-size: 18px; font-weight: 900; letter-spacing: 0.07em;
+      white-space: nowrap; text-transform: uppercase;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      animation: scatBannerUp 1.55s ease-out forwards;
+    }
+    /* Keep falling stars above the results modal backdrop without blocking clicks */
+    .fx-layer.starfall-over-modal { z-index: 95; }
+
     /* =====================================================================
        8. MODALS, DIFFICULTY & CLICKABLE RECORDS
        ===================================================================== */
@@ -966,6 +1012,7 @@
 
       let timers = [];
       let knockResetTimer = null;
+      let starfallInterval = null;
       let lastRenderedPlayerKey = '';
       let lastRenderedDiscardKey = '';
       let lastRenderedEliminated = null;
@@ -976,6 +1023,14 @@
       function clearKnockConfirm() {
         state.knockConfirm = false;
         if (knockResetTimer) { clearTimeout(knockResetTimer); knockResetTimer = null; }
+      }
+      function stopStarfall() {
+        if (starfallInterval) { clearInterval(starfallInterval); starfallInterval = null; }
+        const fx = el('fxLayer');
+        if (fx) {
+          fx.classList.remove('starfall-over-modal');
+          fx.querySelectorAll('.fall-star').forEach(node => node.remove());
+        }
       }
       function schedule(fn, ms) {
         const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms);
@@ -1315,6 +1370,88 @@
         }, 290);
       }
 
+      /* Option 3: Champion Starfall — continuous falling shiny stars until next game */
+      function spawnFallingStar() {
+        const fx = el('fxLayer');
+        if (!fx) return;
+        const starSVG = (fill) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z" fill="' + fill + '"/></svg>';
+        const colors = ['#ffffff', '#fef08a', '#facc15'];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        const fs = document.createElement('div');
+        fs.className = 'fall-star';
+        fs.innerHTML = starSVG(col);
+        fs.style.left = (Math.random() * 96) + 'vw';
+        fs.style.setProperty('--sz', (14 + Math.random() * 18) + 'px');
+        fs.style.setProperty('--glow', col);
+        const dur = 1.6 + Math.random() * 1.1;
+        fs.style.setProperty('--dur', dur.toFixed(2) + 's');
+        fx.appendChild(fs);
+        setTimeout(() => fs.remove(), Math.ceil(dur * 1000) + 120);
+      }
+
+      function startChampionStarfall() {
+        stopStarfall();
+        const fx = el('fxLayer');
+        if (!fx) return;
+        fx.classList.add('starfall-over-modal');
+
+        flashEdge('bj');
+        shakeScreen();
+
+        const flash = document.createElement('div');
+        flash.className = 'flash-white';
+        fx.appendChild(flash);
+        schedule(() => flash.remove(), 420);
+
+        const rw1 = document.createElement('div');
+        rw1.className = 'champ-ring-wave';
+        rw1.style.setProperty('--rc', '#facc15');
+        fx.appendChild(rw1);
+        schedule(() => rw1.remove(), 1000);
+
+        const rw2 = document.createElement('div');
+        rw2.className = 'champ-ring-wave';
+        rw2.style.setProperty('--rc', '#ffffff');
+        rw2.style.setProperty('--rdelay', '0.18s');
+        fx.appendChild(rw2);
+        schedule(() => rw2.remove(), 1200);
+
+        const trophy = document.createElement('div');
+        trophy.className = 'champ-trophy-pop';
+        trophy.textContent = '🏆';
+        fx.appendChild(trophy);
+        schedule(() => trophy.remove(), 1550);
+
+        const starSVG = (fill) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2Z" fill="' + fill + '"/></svg>';
+        for (let i = 0; i < 12; i++) {
+          const angle = (Math.PI * 2 * i) / 12 - Math.PI / 2;
+          const col = i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#fef08a' : '#facc15');
+          const s = document.createElement('div');
+          s.className = 'shiny-star';
+          s.innerHTML = starSVG(col);
+          s.style.setProperty('--dx', Math.cos(angle) * 145 + 'px');
+          s.style.setProperty('--dy', Math.sin(angle) * 145 + 'px');
+          s.style.setProperty('--sz', (22 + (i % 2) * 8) + 'px');
+          s.style.setProperty('--glow', col);
+          s.style.setProperty('--dur', '1.2s');
+          s.style.setProperty('--delay', '0.06s');
+          fx.appendChild(s);
+          schedule(() => s.remove(), 1400);
+        }
+
+        const banner = document.createElement('div');
+        banner.className = 'champ-banner';
+        banner.textContent = 'CHAMPION VICTORY!';
+        fx.appendChild(banner);
+        schedule(() => banner.remove(), 1600);
+
+        // Initial burst + continuous falling star loop until next game starts
+        for (let i = 0; i < 14; i++) {
+          setTimeout(spawnFallingStar, i * 95);
+        }
+        starfallInterval = setInterval(spawnFallingStar, 180);
+      }
+
       /* =================================================================
          6. CARD SVGs (NO GLARE OVERLAY)
          ================================================================= */
@@ -1528,7 +1665,7 @@
          8. GAME FLOW, PENALTIES & FULL SET SIMULATION
          ================================================================= */
       function initNewMatch() {
-        clearTimers(); clearKnockConfirm();
+        clearTimers(); clearKnockConfirm(); stopStarfall();
         state.matchRecorded = false;
         state.turnToken += 1;
         state.lastBestScore = null;
@@ -1549,7 +1686,7 @@
       }
 
       function startRound() {
-        clearTimers(); clearKnockConfirm();
+        clearTimers(); clearKnockConfirm(); stopStarfall();
         state.turnToken += 1;
         el('showdownModal').classList.remove('open');
         el('gameOverModal').classList.remove('open');
@@ -2042,7 +2179,13 @@
         el('goSub').textContent = (champ.isHuman ? 'TRAINER conquered Celadon Casino!' : 'Team Rocket took the table. Try again?') + prizeMsg;
         el('gameOverCard').className = 'modal-card' + (champ.isHuman ? '' : ' danger');
         el('goGrid').innerHTML = results.length ? buildShowdownHTML(results) : '';
-        if (champ.isHuman) { triggerConfetti(42); haptic([50, 30, 80]); }
+        if (champ.isHuman) {
+          AudioFX.megaScat();
+          startChampionStarfall();
+          haptic([50, 30, 80]);
+        } else {
+          stopStarfall();
+        }
         updateDifficultyUI();
         el('gameOverModal').classList.add('open');
         state.phase = 'gameover';
