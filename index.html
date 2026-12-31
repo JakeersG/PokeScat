@@ -1454,7 +1454,7 @@
         try {
           if (document.fullscreenElement || document.webkitFullscreenElement) {
             if (document.exitFullscreen) await document.exitFullscreen();
-            else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
           } else {
             const root = document.documentElement;
             if (root.requestFullscreen) await root.requestFullscreen();
