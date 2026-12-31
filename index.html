@@ -1345,7 +1345,10 @@
         if (state.deck.length > 0 || state.discard.length <= 1) return;
         const top = state.discard.pop(); state.deck = state.discard.slice();
         for (let i = state.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = state.deck[i]; state.deck[i] = state.deck[j]; state.deck[j] = t; }
-        state.discard = [top]; addLog('Deck reshuffled from Discard.');
+        state.discard = [top];
+        addLog('Deck reshuffled from Discard.');
+        showShopToast('🔄 Deck Reshuffled!');
+        AudioFX.card();
       }
       function setPrompt(msg) { if (el('promptPill')) el('promptPill').textContent = msg; }
       function setDifficulty(diff) { state.difficulty = diff; savePrefs(); updateDifficultyUI(); }
