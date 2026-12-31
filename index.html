@@ -621,23 +621,74 @@
       animation: emblemPop 1.45s cubic-bezier(0.34,1.56,0.64,1) forwards;
     }
     @keyframes emblemPop { 0%{transform:translate(-50%,-50%) scale(0.15);opacity:0;} 25%{transform:translate(-50%,-50%) scale(1.12);opacity:1;} 75%{transform:translate(-50%,-50%) scale(1);opacity:1;} 100%{transform:translate(-50%,-50%) scale(1.35);opacity:0;} }
-    .diamond-ring {
-      position: absolute; left: 50%; top: 44%; width: 240px; height: 240px;
-      transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
-      border-radius: 50%; border: 3px dashed rgba(254,240,138,0.85);
-      box-shadow: 0 0 36px rgba(56,189,248,0.85), inset 0 0 24px rgba(254,240,138,0.45);
-      animation: spinExpand 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    /* Poké Ball Opening + Golden Rays + Shiny Stars (Scat 31) */
+    .poke-rays {
+      position: absolute; left: 50%; top: 44%; width: 540px; height: 540px;
+      transform: translate(-50%, -50%) scale(0.15) rotate(0deg);
+      background: repeating-conic-gradient(from 0deg, rgba(254,240,138,0.58) 0deg 10deg, transparent 10deg 26deg);
+      border-radius: 50%;
+      mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 65%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 65%);
+      animation: pokeRaysSpin 1.35s ease-out forwards;
     }
-    @keyframes spinExpand {
-      0% { transform: translate(-50%, -50%) scale(0.18) rotate(0deg); opacity: 0; }
-      22% { opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(1.65) rotate(120deg); opacity: 0; }
+    @keyframes pokeRaysSpin {
+      0% { transform: translate(-50%, -50%) scale(0.12) rotate(0deg); opacity: 0; }
+      22% { transform: translate(-50%, -50%) scale(1.08) rotate(22deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.45) rotate(82deg); opacity: 0; }
+    }
+    .poke-open-wrap {
+      position: absolute; left: 50%; top: 44%; width: 120px; height: 120px;
+      transform: translate(-50%, -50%);
+      animation: pokeWobbleAndFade 2.1s ease-in-out forwards;
+    }
+    @keyframes pokeWobbleAndFade {
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+      10% { transform: translate(-50%, -50%) scale(1.04) rotate(0deg); opacity: 1; }
+      15% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); }
+      20% { transform: translate(-50%, -50%) scale(1) rotate(12deg); }
+      25% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      82% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.12); opacity: 0; }
+    }
+    .poke-core {
+      position: absolute; left: 10%; right: 10%; top: 28%; bottom: 28%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fef08a 42%, #f59e0b 75%, transparent 100%);
+      box-shadow: 0 0 60px #fef08a, 0 0 95px #facc15;
+      opacity: 0;
+      transform: scale(0.2);
+      z-index: 2;
+      animation: pokeCoreBurst 1.15s ease-out 0.45s forwards;
+    }
+    @keyframes pokeCoreBurst {
+      0% { transform: scale(0.2); opacity: 0; }
+      25% { transform: scale(1.45); opacity: 1; }
+      100% { transform: scale(2.0); opacity: 0; }
+    }
+    .poke-half {
+      position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
+    }
+    .poke-half.top {
+      top: 0; z-index: 3;
+      animation: pokeTopSplit 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+    .poke-half.bottom {
+      bottom: 0; z-index: 1;
+      animation: pokeBottomSplit 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+    }
+    @keyframes pokeTopSplit {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-28px); }
+    }
+    @keyframes pokeBottomSplit {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(28px); }
     }
     .ring-wave {
       position: absolute; left: 50%; top: 44%; width: 70px; height: 70px; border-radius: 50%;
-      border: 4px solid #38bdf8; box-shadow: 0 0 32px #38bdf8;
+      border: 4px solid #facc15; box-shadow: 0 0 32px #fef08a;
       transform: translate(-50%, -50%) scale(0.2);
-      animation: ringExpand 0.95s ease-out forwards;
+      animation: ringExpand 0.9s ease-out forwards;
     }
     @keyframes ringExpand {
       0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
@@ -1250,34 +1301,35 @@
       }
       function triggerShinyScatFX() {
         const fx = el('fxLayer');
-        const fl = document.createElement('div'); fl.className = 'flash-white'; fx.appendChild(fl); schedule(() => fl.remove(), 450);
-        const dr = document.createElement('div'); dr.className = 'diamond-ring'; fx.appendChild(dr); schedule(() => dr.remove(), 1400);
-        const rw = document.createElement('div'); rw.className = 'ring-wave'; fx.appendChild(rw); schedule(() => rw.remove(), 1000);
-        const emb = document.createElement('div'); emb.className = 'emblem-center';
-        emb.style.background = 'radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 60%, #0369a1)';
-        emb.style.boxShadow = '0 0 58px rgba(56,189,248,0.95), 0 0 28px rgba(254,240,138,0.8)';
-        emb.innerHTML = '<span style="font-size:56px;">💎</span>';
-        fx.appendChild(emb); schedule(() => emb.remove(), 1500);
-        const colors1 = ['#e0f2fe', '#fef08a', '#38bdf8', '#ffffff'];
-        for (let i = 0; i < 14; i++) {
-          const a = (Math.PI * 2 * i) / 14 - Math.PI / 2;
-          const s = document.createElement('div'); s.className = 'star-burst';
-          const sz = (i % 2 === 0 ? 28 : 20);
-          s.style.width = sz + 'px'; s.style.height = sz + 'px';
-          s.innerHTML = (i % 2 === 0 ? squareSparkSVG : star4SVG)(colors1[i % colors1.length]);
-          s.style.setProperty('--dx', Math.cos(a) * 155 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 155 + 'px');
-          fx.appendChild(s); schedule(() => s.remove(), 1250);
-        }
-        const colors2 = ['#fef08a', '#7dd3fc'];
-        for (let i = 0; i < 10; i++) {
-          const a = (Math.PI * 2 * i) / 10 - Math.PI / 2;
-          const s = document.createElement('div'); s.className = 'star-burst';
-          s.style.width = '14px'; s.style.height = '14px';
-          s.innerHTML = star4SVG(colors2[i % colors2.length]);
-          s.style.setProperty('--dx', Math.cos(a) * 95 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 95 + 'px');
-          fx.appendChild(s); schedule(() => s.remove(), 1250);
-        }
-        triggerCoinPop('✨ SHINY SCAT 31! ✨', 'bj');
+
+        // Stage 1: Poké Ball drops in, wobbles, then splits straight apart in the middle at ~0.42s
+        const ball = document.createElement('div');
+        ball.className = 'poke-open-wrap';
+        ball.innerHTML =
+          '<div class="poke-core"></div>' +
+          '<div class="poke-half top"><svg viewBox="0 0 100 100" width="120" height="120"><circle cx="50" cy="50" r="46" fill="#dc2626" stroke="#09090b" stroke-width="5"/><rect x="2" y="45" width="96" height="10" fill="#09090b"/><circle cx="50" cy="50" r="14" fill="#09090b"/><circle cx="50" cy="50" r="8" fill="#f8fafc"/></svg></div>' +
+          '<div class="poke-half bottom"><svg viewBox="0 0 100 100" width="120" height="120" style="transform:translateY(-60px)"><circle cx="50" cy="50" r="46" fill="#f8fafc" stroke="#09090b" stroke-width="5"/><rect x="2" y="45" width="96" height="10" fill="#09090b"/><circle cx="50" cy="50" r="14" fill="#09090b"/><circle cx="50" cy="50" r="8" fill="#f8fafc"/></svg></div>';
+        fx.appendChild(ball); schedule(() => ball.remove(), 2150);
+
+        // Stage 2: Flash, rays, ring, stars, and banner trigger AFTER the ball opens
+        schedule(() => {
+          const fl = document.createElement('div'); fl.className = 'flash-white'; fx.appendChild(fl); schedule(() => fl.remove(), 450);
+          const rays = document.createElement('div'); rays.className = 'poke-rays'; fx.appendChild(rays); schedule(() => rays.remove(), 1400);
+          const rw = document.createElement('div'); rw.className = 'ring-wave'; fx.appendChild(rw); schedule(() => rw.remove(), 950);
+
+          const colors = ['#fef08a', '#facc15', '#ffffff', '#fbbf24'];
+          for (let i = 0; i < 16; i++) {
+            const a = (Math.PI * 2 * i) / 16 - Math.PI / 2;
+            const s = document.createElement('div'); s.className = 'star-burst';
+            const sz = (i % 2 === 0 ? 28 : 18);
+            s.style.width = sz + 'px'; s.style.height = sz + 'px';
+            s.innerHTML = (i % 3 === 0 ? squareSparkSVG : star4SVG)(colors[i % colors.length]);
+            s.style.setProperty('--dx', Math.cos(a) * (135 + (i % 2) * 35) + 'px');
+            s.style.setProperty('--dy', Math.sin(a) * (135 + (i % 2) * 35) + 'px');
+            fx.appendChild(s); schedule(() => s.remove(), 1250);
+          }
+          triggerCoinPop('✨ SHINY SCAT 31! ✨', 'bj');
+        }, 480);
       }
 
       function makeCardBackSVG(overrideId) {
@@ -1435,7 +1487,7 @@
             else { const pen = applyPenalty(p, 1); results.push({ p, ev, badge:pen.badge, badgeCls:'lose', cardCls:'lose' }); }
           });
           showShowdown('⚡ ' + w.name + ' HIT 31!', 'Everyone else loses 1 life!', results);
-        }, w.isHuman ? 1650 : 1200);
+        }, w.isHuman ? 2150 : 1200);
       }
       function onHumanDraw(source) {
         if (state.busy || state.phase !== 'draw' || state.currentTurn !== 0) return;
